@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useDismissPopup } from '../hooks/useDismissPopup';
 import {
   BarChart3,
   X,
@@ -36,6 +37,10 @@ function getVisitorId(): string {
 export default function VisitorAnalytics() {
   const [isOwner, setIsOwner] = useState(false);
   const [open, setOpen] = useState(false);
+
+  const popupRef = useDismissPopup(
+    open, setOpen, 'analytics'
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -212,7 +217,7 @@ export default function VisitorAnalytics() {
   if (!isOwner) return null;
 
   return (
-    <div className="fixed bottom-5 right-[190px] z-[90]">
+    <div ref={popupRef} className="fixed bottom-5 right-[190px] z-[90]">
 
       <button
         type="button"

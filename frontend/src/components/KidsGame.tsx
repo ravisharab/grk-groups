@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { useDismissPopup } from '../hooks/useDismissPopup';
 
 import {
   Gamepad2,
@@ -98,6 +99,12 @@ export default function KidsGame() {
   const [activeGame, setActiveGame] =
     useState<GameType>(null);
 
+  const popupRef = useDismissPopup(
+    open && activeGame === null,
+    setOpen,
+    'games'
+  );
+
   function backToMenu() {
     setActiveGame(null);
     setOpen(true);
@@ -150,7 +157,7 @@ if (activeGame === 'zombie') {
 
   return (
 
-    <div className="fixed bottom-5 right-5 z-[100]">
+    <div ref={popupRef} className="fixed bottom-5 right-5 z-[100]">
 
       {open && (
 
