@@ -58,7 +58,7 @@ export default function SopiralaPage() {
     {/* Village Image */}
     <div className="shrink-0">
       <img
-        src="/sopirala/village.jpg"
+        src="/images/sopirala/village.jpg"
         alt="మన సోపిరాల గ్రామం"
         className="h-20 w-20 rounded-2xl border-2 border-amber-300 object-cover shadow-xl transition-transform duration-300 hover:scale-105 sm:h-28 sm:w-28 md:h-40 md:w-52"
       />
@@ -86,7 +86,7 @@ export default function SopiralaPage() {
     {/* Temple Image */}
     <div className="shrink-0">
       <img
-        src="/sopirala/temple.jpg"
+        src="/images/sopirala/temple.jpg"
         alt="మన గ్రామ దేవాలయం"
         className="h-20 w-20 rounded-2xl border-2 border-amber-300 object-cover shadow-xl transition-transform duration-300 hover:scale-105 sm:h-28 sm:w-28 md:h-40 md:w-52"
       />
