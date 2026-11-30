@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /fashion/admin
+
+Sitemap: https://www.raviganta.com/sitemap.xml
