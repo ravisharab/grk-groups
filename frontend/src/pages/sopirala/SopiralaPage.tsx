@@ -25,6 +25,20 @@ const sections = [
  { icon: Megaphone, title: 'జనసేన – ప్రజా సమస్యలు', details: [] },
 ];
 const labels = ['గ్రామ నిధులు','గ్రామ ఖర్చులు','ప్రభుత్వ పథకాలు – గ్రామ సౌకర్యాలు','అధికారుల వివరాలు','సమాచార హక్కు – RTI','కలెక్టర్‌కు ఫిర్యాదు','గ్రంథాలయం – విద్యాభివృద్ధి','వ్యాయామశాల','ఆరోగ్యం','జనసేన – ప్రజా సమస్యలు'];
+
+const tileColors = [
+ 'bg-amber-50 border-amber-200',
+ 'bg-blue-50 border-blue-200',
+ 'bg-green-50 border-green-200',
+ 'bg-indigo-50 border-indigo-200',
+ 'bg-orange-50 border-orange-200',
+ 'bg-cyan-50 border-cyan-200',
+ 'bg-purple-50 border-purple-200',
+ 'bg-pink-50 border-pink-200',
+ 'bg-teal-50 border-teal-200',
+ 'bg-red-50 border-red-200',
+];
+
 export default function SopiralaPage() {
  const [selected,setSelected] = useState<number | null>(null);
  const dialog = useRef<HTMLDialogElement>(null);
@@ -34,22 +48,68 @@ export default function SopiralaPage() {
    if (selected !== null && el && !el.open) el.showModal();
  }, [selected]);
  return (
- <main lang="te" className="bg-[#f3f7ee] px-3 pb-3 pt-28 text-slate-800" style={{fontFamily:'"Noto Sans Telugu", sans-serif'}}>
- <div className="mx-auto max-w-[1600px] space-y-3">
- <header className="rounded-2xl bg-gradient-to-r from-[#092b20] to-[#237047] px-4 py-3 text-center text-white">
- <h1 className="text-3xl font-bold leading-relaxed text-amber-300 md:text-[42px]">మన సోపిరాల</h1>
- <p className="text-lg leading-8">చినగంజాం మండలం • బాపట్ల జిల్లా • ఆంధ్రప్రదేశ్</p>
- <p className="text-base leading-7 text-green-100">విద్య • ఆరోగ్యం • పారదర్శకత • అభివృద్ధి</p>
- </header>
+ <main lang="te" className="bg-[#FFFBEB] px-3 pb-3 pt-28 text-slate-800" style={{fontFamily:'"Noto Sans Telugu", sans-serif'}}>
+ <div className="mx-auto max-w-[1600px] space-y-5">
+
+<header className="relative overflow-hidden rounded-3xl border border-amber-400/30 bg-gradient-to-r from-emerald-950 via-emerald-800 to-teal-700 px-4 py-6 text-white shadow-xl">
+
+  <div className="flex items-center justify-between gap-3 md:gap-8">
+
+    {/* Village Image */}
+    <div className="shrink-0">
+      <img
+        src="/sopirala/village.jpg"
+        alt="మన సోపిరాల గ్రామం"
+        className="h-20 w-20 rounded-2xl border-2 border-amber-300 object-cover shadow-xl transition-transform duration-300 hover:scale-105 sm:h-28 sm:w-28 md:h-40 md:w-52"
+      />
+    </div>
+
+    {/* Village Title */}
+    <div className="flex-1 text-center">
+
+      <h1 className="text-2xl font-bold leading-relaxed text-amber-300 sm:text-4xl md:text-5xl">
+        మన సోపిరాల
+      </h1>
+
+      <div className="mx-auto my-2 h-1 w-20 rounded-full bg-amber-400 md:w-40" />
+
+      <p className="mt-2 text-xs leading-7 text-white md:text-lg">
+        చినగంజాం మండలం • బాపట్ల జిల్లా • ఆంధ్రప్రదేశ్
+      </p>
+
+      <p className="mt-1 text-xs leading-7 text-amber-100 md:text-base">
+        విద్య • ఆరోగ్యం • పారదర్శకత • అభివృద్ధి
+      </p>
+
+    </div>
+
+    {/* Temple Image */}
+    <div className="shrink-0">
+      <img
+        src="/sopirala/temple.jpg"
+        alt="మన గ్రామ దేవాలయం"
+        className="h-20 w-20 rounded-2xl border-2 border-amber-300 object-cover shadow-xl transition-transform duration-300 hover:scale-105 sm:h-28 sm:w-28 md:h-40 md:w-52"
+      />
+    </div>
+
+  </div>
+
+</header>
+
  <AnnualFinanceDashboard />
- <section aria-label="మనకు కావాల్సిన సమాచారం" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
- {sections.map((s,i)=>{const Icon=s.icon;return <button key={s.title} type="button" onClick={()=>setSelected(i)} className="flex min-h-[84px] items-center gap-2 rounded-xl border border-green-200 bg-white p-3 text-left text-xl font-bold leading-8 text-green-900 shadow-sm transition hover:bg-green-100 focus-visible:outline-2 focus-visible:outline-green-700">{i === 9 ? <img src="/sopirala/janasena-portrait.webp" alt="జనసేన" className="h-14 w-14 shrink-0 rounded-full border-2 border-red-600 object-cover object-top" /> : <Icon size={32} className="shrink-0 text-green-700"/>}<span>{labels[i]}</span></button>;})}
+ <section aria-label="మనకు కావాల్సిన సమాచారం" className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+ {sections.map((s,i)=>{return <button key={s.title} type="button" onClick={()=>setSelected(i)} className={`${tileColors[i]} flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-xl border-2 p-4 text-center text-xl font-bold leading-8 text-[#101C32] shadow-md transition-all duration-300 hover:brightness-105 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-[#1E3A5F]`}>{i === 9 ? <img src="/sopirala/janasena-portrait.webp" alt="జనసేన" className="h-14 w-14 shrink-0 rounded-full border-2 border-red-600 object-cover object-top" /> : <span
+  aria-hidden="true"
+  className="text-5xl leading-none"
+>
+  {['💰','📊','🏘️','🏛️','📜','📝','📚','🏋️','🏥','📢'][i]}
+</span>}<span>{labels[i]}</span></button>;})}
  </section>
- <div className="rounded-xl bg-[#123e30] p-2 text-center text-amber-200 text-sm leading-6">ప్రశ్నించడం మన హక్కు – అభివృద్ధి మన లక్ష్యం</div>
+ <div className="rounded-xl bg-[#064E3B] p-3 text-center text-amber-200 text-sm leading-6">ప్రశ్నించడం మన హక్కు – అభివృద్ధి మన లక్ష్యం</div>
  <p className="text-center text-base leading-7 text-slate-600">ఇది ప్రభుత్వ అధికారిక వెబ్‌సైట్ కాదు. అధికారిక ఆధారాలు అందిన తరువాత మాత్రమే నిధుల వివరాలు ప్రచురిస్తాము.</p>
  </div>
- <dialog ref={dialog} onClose={()=>setSelected(null)} onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close();}} aria-labelledby="sopirala-dialog-title" className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-4xl overflow-y-auto rounded-2xl border border-green-200 bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-black/60">
- {section && <div className="p-5"><div className="flex items-start justify-between gap-3"><h2 id="sopirala-dialog-title" className="text-3xl font-bold leading-relaxed text-green-900">{section.title}</h2><button type="button" aria-label="మూసివేయండి" onClick={()=>dialog.current?.close()} className="rounded-lg bg-green-50 p-2"><X size={24}/></button></div><ul className="mt-4 list-disc space-y-4 pl-6 text-[22px] leading-[1.9]">{section.details.map(d=><li key={d}>{d}</li>)}</ul>{selected === 9 && <JanaSenaComplaint />}{selected === 0 && <VillageFinance mode="funds" />}{selected === 1 && <VillageFinance mode="expenses" />}{selected === 2 && <><PanchayatFacilities /><WelfareSchemes /></>}{selected === 3 && <GovernmentOfficialsDirectory />}{selected === 4 && <><RTIOnlineGuide /><RTILetterGenerator /></>}{selected === 5 && <CollectorPetitionGenerator />}{section.url && <a href={section.url} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-green-800 px-5 py-3 text-xl font-bold text-white">ప్రభుత్వ సమాచారం చూడండి <ExternalLink size={16}/></a>}<button type="button" onClick={()=>dialog.current?.close()} className="mt-5 block rounded-lg border border-green-300 px-5 py-3 text-xl text-green-900">మూసివేయండి</button></div>}
+ <dialog ref={dialog} onClose={()=>setSelected(null)} onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close();}} aria-labelledby="sopirala-dialog-title" className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-4xl overflow-y-auto rounded-2xl border border-[#E8D9AE] bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-black/60">
+ {section && <div className="p-5"><div className="flex items-start justify-between gap-3"><h2 id="sopirala-dialog-title" className="text-3xl font-bold leading-relaxed text-[#101C32]">{section.title}</h2><button type="button" aria-label="మూసివేయండి" onClick={()=>dialog.current?.close()} className="rounded-lg bg-[#FAF8F0] p-2"><X size={24}/></button></div><ul className="mt-4 list-disc space-y-4 pl-6 text-[22px] leading-[1.9]">{section.details.map(d=><li key={d}>{d}</li>)}</ul>{selected === 9 && <JanaSenaComplaint />}{selected === 0 && <VillageFinance mode="funds" />}{selected === 1 && <VillageFinance mode="expenses" />}{selected === 2 && <><PanchayatFacilities /><WelfareSchemes /></>}{selected === 3 && <GovernmentOfficialsDirectory />}{selected === 4 && <><RTIOnlineGuide /><RTILetterGenerator /></>}{selected === 5 && <CollectorPetitionGenerator />}{section.url && <a href={section.url} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#14213D] px-5 py-3 text-xl font-bold text-white">ప్రభుత్వ సమాచారం చూడండి <ExternalLink size={16}/></a>}<button type="button" onClick={()=>dialog.current?.close()} className="mt-5 block rounded-lg border border-[#DCC88C] px-5 py-3 text-xl text-[#101C32]">మూసివేయండి</button></div>}
  </dialog>
  <LatestTenders /></main>
  );
