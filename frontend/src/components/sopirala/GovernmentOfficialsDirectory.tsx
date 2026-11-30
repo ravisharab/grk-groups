@@ -71,18 +71,18 @@ export default function GovernmentOfficialsDirectory(){
         )
       )
     : [];
- return <section lang="te" className="mt-5 space-y-4 rounded-xl border border-green-200 bg-green-50 p-4 text-lg leading-relaxed">
- <h3 className="text-2xl font-bold text-green-900">ఏ సమస్యకు ఎవరిని సంప్రదించాలి?</h3>
+ return <section lang="te" className="mt-5 space-y-4 rounded-xl border border-[#E8D9AE] bg-[#FAF8F0] p-4 text-lg leading-relaxed">
+ <h3 className="text-2xl font-bold text-[#101C32]">ఏ సమస్యకు ఎవరిని సంప్రదించాలి?</h3>
  <label className="block font-semibold">అధికారి లేదా సమస్య వెతకండి</label>
- <div className="flex items-center gap-2 rounded-lg border border-green-400 bg-white p-3"><Search aria-hidden="true" size={24}/><input aria-label="అధికారి లేదా సమస్య వెతకండి" className="min-w-0 flex-1 outline-none focus-visible:ring-2 focus-visible:ring-green-700" value={query} onChange={e=>setQuery(e.target.value)} placeholder="ఉదా: bhumi, roads, భూమి"/></div>
+ <div className="flex items-center gap-2 rounded-lg border border-[#C9A227] bg-white p-3"><Search aria-hidden="true" size={24}/><input aria-label="అధికారి లేదా సమస్య వెతకండి" className="min-w-0 flex-1 outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A5F]" value={query} onChange={e=>setQuery(e.target.value)} placeholder="ఉదా: bhumi, roads, భూమి"/></div>
  
- <p className="text-base text-green-800">
+ <p className="text-base text-[#14213D]">
    తెలుగు కీబోర్డ్ లేకపోయినా English అక్షరాలతో వెతకవచ్చు.
  </p>
 
  {suggestions.length > 0 && (
-   <div className="space-y-2 rounded-lg border border-green-200 bg-white p-3">
-     <p className="font-bold text-green-900">
+   <div className="space-y-2 rounded-lg border border-[#E8D9AE] bg-white p-3">
+     <p className="font-bold text-[#101C32]">
        తెలుగు పదాన్ని ఎంచుకోండి
      </p>
 
@@ -94,7 +94,7 @@ export default function GovernmentOfficialsDirectory(){
            setQuery(term.telugu);
            setArea(areas[0]);
          }}
-         className="block w-full rounded-lg bg-green-50 p-3 text-left text-xl font-semibold text-green-900 hover:bg-green-100"
+         className="block w-full rounded-lg bg-[#FAF8F0] p-3 text-left text-xl font-semibold text-[#101C32] hover:bg-[#F1EBDD]"
        >
          {term.telugu}
        </button>
@@ -103,7 +103,7 @@ export default function GovernmentOfficialsDirectory(){
  )}
 
  <div className="space-y-2">
-   <p className="font-bold text-green-900">
+   <p className="font-bold text-[#101C32]">
      మీ సమస్యను ఎంచుకోండి
    </p>
 
@@ -116,7 +116,7 @@ export default function GovernmentOfficialsDirectory(){
            setQuery(term.telugu);
            setArea(areas[0]);
          }}
-         className="rounded-lg border border-green-300 bg-white px-3 py-2 font-semibold text-green-900 hover:bg-green-100"
+         className="rounded-lg border border-[#DCC88C] bg-white px-3 py-2 font-semibold text-[#101C32] hover:bg-[#F1EBDD]"
        >
          {term.telugu}
        </button>
@@ -128,22 +128,22 @@ export default function GovernmentOfficialsDirectory(){
          setQuery('');
          setArea(areas[0]);
        }}
-       className="rounded-lg bg-green-800 px-4 py-2 font-bold text-white"
+       className="rounded-lg bg-[#14213D] px-4 py-2 font-bold text-white"
      >
        అన్నీ చూపించండి
      </button>
    </div>
  </div>
 
- <div className="flex flex-wrap gap-2">{areas.map(a=><button type="button" key={a} aria-pressed={area===a} onClick={()=>setArea(a)} className={`rounded-lg border border-green-700 px-4 py-3 font-bold ${area===a?'bg-green-800 text-white':'bg-white text-green-900'}`}>{a}</button>)}</div>
+ <div className="flex flex-wrap gap-2">{areas.map(a=><button type="button" key={a} aria-pressed={area===a} onClick={()=>setArea(a)} className={`rounded-lg border border-[#1E3A5F] px-4 py-3 font-bold ${area===a?'bg-[#14213D] text-white':'bg-white text-[#101C32]'}`}>{a}</button>)}</div>
  {filtered.length===0&&<p role="status">మీరు వెతికిన సమాచారం దొరకలేదు.</p>}
- <div className="grid gap-3 md:grid-cols-2">{filtered.map(o=><article key={o.role} className="min-w-0 space-y-2 rounded-xl border border-green-200 bg-white p-4">
- <h4 className="text-xl font-bold text-green-900">{o.role}</h4><p className="text-base text-slate-700">{o.area} స్థాయి</p>{o.name&&<p className="font-bold">{o.name}</p>}<p>{o.work}</p>
- {o.phone?<a className="flex min-h-12 items-center gap-2 rounded-lg bg-green-800 p-3 font-bold text-white" href={`tel:+91${o.phone.slice(1)}`}><Phone size={22}/>{o.phone}</a>:<p className="text-base text-slate-700">ఫోన్ నంబర్ నిర్ధారించాల్సి ఉంది</p>}
- {o.email&&<a className="flex items-start gap-2 break-all text-green-900 underline" href={`mailto:${o.email}`}><Mail className="shrink-0" size={22}/>{o.email}</a>}
- {o.source&&<><p className="text-base">పరిశీలించిన తేదీ: 30-11-2026</p><a className="inline-flex items-center gap-2 text-green-900 underline" href={o.source} target="_blank" rel="noopener noreferrer">అధికారిక వివరాలు <ExternalLink size={18}/></a></>}
+ <div className="grid gap-3 md:grid-cols-2">{filtered.map(o=><article key={o.role} className="min-w-0 space-y-2 rounded-xl border border-[#E8D9AE] bg-white p-4">
+ <h4 className="text-xl font-bold text-[#101C32]">{o.role}</h4><p className="text-base text-slate-700">{o.area} స్థాయి</p>{o.name&&<p className="font-bold">{o.name}</p>}<p>{o.work}</p>
+ {o.phone?<a className="flex min-h-12 items-center gap-2 rounded-lg bg-[#14213D] p-3 font-bold text-white" href={`tel:+91${o.phone.slice(1)}`}><Phone size={22}/>{o.phone}</a>:<p className="text-base text-slate-700">ఫోన్ నంబర్ నిర్ధారించాల్సి ఉంది</p>}
+ {o.email&&<a className="flex items-start gap-2 break-all text-[#101C32] underline" href={`mailto:${o.email}`}><Mail className="shrink-0" size={22}/>{o.email}</a>}
+ {o.source&&<><p className="text-base">పరిశీలించిన తేదీ: 30-11-2026</p><a className="inline-flex items-center gap-2 text-[#101C32] underline" href={o.source} target="_blank" rel="noopener noreferrer">అధికారిక వివరాలు <ExternalLink size={18}/></a></>}
  </article>)}</div>
- <a href="https://bapatla.ap.gov.in/contact-directory/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg bg-green-800 p-3 font-bold text-white">జిల్లా అధికారుల పూర్తి వివరాలు <ExternalLink size={20}/></a>
+ <a href="https://bapatla.ap.gov.in/contact-directory/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg bg-[#14213D] p-3 font-bold text-white">జిల్లా అధికారుల పూర్తి వివరాలు <ExternalLink size={20}/></a>
  <p className="text-base text-slate-700">అధికారులు మారవచ్చు. సంప్రదించే ముందు అధికారిక వివరాలు పరిశీలించండి. సోపిరాలకు సంబంధించిన స్థానిక కార్యాలయ పరిధి, సంప్రదింపు వివరాలు ఇంకా నిర్ధారించాల్సి ఉంది.</p>
  </section>;
 }

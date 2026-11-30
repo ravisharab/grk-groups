@@ -64,9 +64,14 @@ export default function AnnualFinanceDashboard() {
     <section className="rounded-2xl border border-[#D4AF37]/40 bg-white p-5 shadow-lg">
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-3xl font-bold text-[#064E3B]">
-          మన గ్రామ నిధుల వివరాలు
-        </h2>
+        <h2 className="inline-flex w-fit max-w-full items-center gap-2.5 rounded-l-md bg-gradient-to-r from-[#9F1010] to-[#720000] px-4 py-2.5 text-base font-bold leading-snug text-white sm:text-lg">
+  <span aria-hidden="true" className="relative flex h-4 w-4 shrink-0 items-center justify-center">
+    <span className="absolute inset-0 rounded-full bg-white/25 motion-safe:animate-ping" />
+    <span className="relative h-2 w-2 rounded-full bg-white" />
+  </span>
+
+  <span>మన గ్రామ నిధుల వివరాలు</span>
+</h2>
 
         <label className="flex items-center gap-2 text-xl font-semibold">
           ఆర్థిక సంవత్సరం
@@ -83,9 +88,19 @@ export default function AnnualFinanceDashboard() {
         </label>
       </div>
 
-      <div className="mt-3 rounded-lg bg-gradient-to-r from-[#064E3B] to-[#047857] p-3 text-center text-xl font-bold text-amber-200">
-        {year} వార్షిక ఆదాయ వ్యయ వివరాలు
-      </div>
+     <div className="mt-3 flex items-center justify-center gap-3 rounded-xl border border-amber-400/70 bg-gradient-to-r from-emerald-950 via-emerald-800 to-emerald-950 px-4 py-3 text-center text-lg font-bold text-amber-200 shadow-[0_0_18px_rgba(251,191,36,0.25)] sm:text-xl">
+  <span
+    aria-hidden="true"
+    className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-300 shadow-[0_0_12px_3px_rgba(251,191,36,0.55)] motion-safe:animate-pulse"
+  />
+
+  <span>{year} వార్షిక ఆదాయ వ్యయ వివరాలు</span>
+
+  <span
+    aria-hidden="true"
+    className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-300 shadow-[0_0_12px_3px_rgba(251,191,36,0.55)] motion-safe:animate-pulse motion-safe:[animation-delay:1s]"
+  />
+</div>
 
       <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cards.map((card, index) => {

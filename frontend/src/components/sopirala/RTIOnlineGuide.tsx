@@ -16,7 +16,7 @@ export default function RTIOnlineGuide() {
   return (
     <div className="mt-5 space-y-4">
 
-      <header className="rounded-xl bg-[#123e30] p-5 text-center">
+      <header className="rounded-xl bg-[#14213D] p-5 text-center">
         <FileText size={36} className="mx-auto mb-3 text-amber-300" />
 
         <h2 className="text-3xl font-bold text-amber-300">
@@ -28,8 +28,8 @@ export default function RTIOnlineGuide() {
         </p>
       </header>
 
-      <section className="rounded-xl border border-green-200 bg-green-50 p-4">
-        <h3 className="mb-3 text-2xl font-bold text-green-900">
+      <section className="rounded-xl border border-[#E8D9AE] bg-[#FAF8F0] p-4">
+        <h3 className="mb-3 text-2xl font-bold text-[#101C32]">
           RTI ద్వారా ఏ సమాచారం అడగవచ్చు?
         </h3>
 
@@ -38,15 +38,15 @@ export default function RTIOnlineGuide() {
             className="flex items-start gap-3 py-2 text-xl leading-8">
             <CheckCircle
               size={22}
-              className="mt-1 shrink-0 text-green-700"
+              className="mt-1 shrink-0 text-[#1E3A5F]"
             />
             <span>{topic}</span>
           </div>
         ))}
       </section>
 
-      <section className="space-y-3 rounded-xl border border-green-200 p-4">
-        <h3 className="text-2xl font-bold text-green-900">
+      <section className="space-y-3 rounded-xl border border-[#E8D9AE] p-4">
+        <h3 className="text-2xl font-bold text-[#101C32]">
           ఆన్‌లైన్‌లో RTI దరఖాస్తు / ఫిర్యాదు
         </h3>
 
@@ -59,7 +59,7 @@ export default function RTIOnlineGuide() {
           href="https://rtionline.ap.gov.in/"
           target="_blank"
           rel="noopener noreferrer"
-          className={linkClass + ' bg-green-800 text-white'}
+          className={linkClass + ' bg-[#14213D] text-white'}
         >
           ఆన్‌లైన్‌లో RTI దరఖాస్తు చేయండి
           <ExternalLink size={22} />
@@ -97,7 +97,7 @@ export default function RTIOnlineGuide() {
           href="https://sic.ap.gov.in/"
           target="_blank"
           rel="noopener noreferrer"
-          className={linkClass + ' border border-green-400 text-green-900'}
+          className={linkClass + ' border border-[#C9A227] text-[#101C32]'}
         >
           రాష్ట్ర సమాచార కమిషన్
           <ExternalLink size={22} />
@@ -111,24 +111,24 @@ export default function RTIOnlineGuide() {
         </p>
       </section>
 
-      <section className="rounded-xl border border-green-200 bg-green-50 p-4">
+      <section className="rounded-xl border border-[#E8D9AE] bg-[#FAF8F0] p-4">
         <div className="mb-3 flex items-center gap-2">
-          <Clock size={26} className="text-green-700" />
-          <h3 className="text-2xl font-bold text-green-900">
+          <Clock size={26} className="text-[#1E3A5F]" />
+          <h3 className="text-2xl font-bold text-[#101C32]">
             సమాచారం ఎన్ని రోజుల్లో వస్తుంది?
           </h3>
         </div>
 
         <div className="grid grid-cols-2 gap-3 text-center">
           <div className="rounded-lg bg-white p-4">
-            <p className="text-3xl font-bold text-green-900">
+            <p className="text-3xl font-bold text-[#101C32]">
               30 రోజులు
             </p>
             <p className="mt-2 text-lg">సాధారణ సమాచారం</p>
           </div>
 
           <div className="rounded-lg bg-white p-4">
-            <p className="text-3xl font-bold text-green-900">
+            <p className="text-3xl font-bold text-[#101C32]">
               48 గంటలు
             </p>
             <p className="mt-2 text-lg">
@@ -145,7 +145,7 @@ export default function RTIOnlineGuide() {
         </p>
       </section>
 
-      <section className="rounded-xl bg-[#123e30] p-4 text-center">
+      <section className="rounded-xl bg-[#14213D] p-4 text-center">
         <h3 className="text-2xl font-bold text-amber-300">
           RTI దరఖాస్తు తయారు చేయండి
         </h3>

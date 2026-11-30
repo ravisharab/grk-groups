@@ -121,7 +121,7 @@ export default function PanchayatFacilities() {
   return (
     <div className="mt-5 space-y-4">
 
-      <header className="rounded-xl bg-[#123e30] p-5 text-center">
+      <header className="rounded-xl bg-[#14213D] p-5 text-center">
         <h2 className="text-3xl font-bold text-amber-300">
           గ్రామ పంచాయతీ సౌకర్యాలు
         </h2>
@@ -130,9 +130,9 @@ export default function PanchayatFacilities() {
         </p>
       </header>
 
-      <section className="rounded-xl border border-green-200 bg-white p-4">
+      <section className="rounded-xl border border-[#E8D9AE] bg-white p-4">
 
-        <h3 className="text-2xl font-bold text-green-900">
+        <h3 className="text-2xl font-bold text-[#101C32]">
           నెలవారీ గ్రామ సౌకర్యాల పర్యవేక్షణ
         </h3>
 
@@ -143,7 +143,7 @@ export default function PanchayatFacilities() {
             <select
               value={year}
               onChange={e => setYear(e.target.value)}
-              className="mt-2 w-full rounded-lg border border-green-300 bg-white p-3"
+              className="mt-2 w-full rounded-lg border border-[#DCC88C] bg-white p-3"
             >
               {years.map(y => (
                 <option key={y}>{y}</option>
@@ -156,7 +156,7 @@ export default function PanchayatFacilities() {
             <select
               value={month}
               onChange={e => setMonth(e.target.value)}
-              className="mt-2 w-full rounded-lg border border-green-300 bg-white p-3"
+              className="mt-2 w-full rounded-lg border border-[#DCC88C] bg-white p-3"
             >
               {months.map(m => (
                 <option key={m}>{m}</option>
@@ -166,7 +166,7 @@ export default function PanchayatFacilities() {
 
         </div>
 
-        <p className="mt-4 rounded-lg bg-green-100 p-3 text-center text-xl font-bold text-green-900">
+        <p className="mt-4 rounded-lg bg-[#F1EBDD] p-3 text-center text-xl font-bold text-[#101C32]">
           {month} {year} – గ్రామ సౌకర్యాల వివరాలు
         </p>
 
@@ -180,14 +180,14 @@ export default function PanchayatFacilities() {
           return (
             <section
               key={item.title}
-              className="rounded-xl border border-green-200 bg-green-50 p-4"
+              className="rounded-xl border border-[#E8D9AE] bg-[#FAF8F0] p-4"
             >
               <div className="flex items-center gap-3">
                 <Icon
                   size={30}
-                  className="shrink-0 text-green-700"
+                  className="shrink-0 text-[#1E3A5F]"
                 />
-                <h3 className="text-xl font-bold text-green-900">
+                <h3 className="text-xl font-bold text-[#101C32]">
                   {item.title}
                 </h3>
               </div>
@@ -200,7 +200,7 @@ export default function PanchayatFacilities() {
                 <p className="text-lg font-semibold">
                   నెలవారీ ఖర్చు
                 </p>
-                <p className="mt-1 text-lg font-bold text-green-800">
+                <p className="mt-1 text-lg font-bold text-[#14213D]">
                   త్వరలో అందుబాటులో ఉంటుంది
                 </p>
               </div>
@@ -214,9 +214,9 @@ export default function PanchayatFacilities() {
 
       </div>
 
-      <section className="space-y-3 rounded-xl border border-green-200 bg-white p-4">
+      <section className="space-y-3 rounded-xl border border-[#E8D9AE] bg-white p-4">
 
-        <h3 className="text-2xl font-bold text-green-900">
+        <h3 className="text-2xl font-bold text-[#101C32]">
           గ్రామ సౌకర్యాలు అందకపోతే?
         </h3>
 
@@ -230,7 +230,7 @@ export default function PanchayatFacilities() {
           href="https://meekosam.ap.gov.in/"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 rounded-xl bg-green-800 p-4 text-center text-xl font-bold text-white"
+          className="flex items-center justify-center gap-2 rounded-xl bg-[#14213D] p-4 text-center text-xl font-bold text-white"
         >
           ప్రభుత్వ ఫిర్యాదు పోర్టల్
           <ExternalLink size={20} />
