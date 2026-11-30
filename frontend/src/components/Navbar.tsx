@@ -19,6 +19,10 @@ const navLinks = [
   { name: 'Interview Prep', href: '/interview' },
   { name: 'Projects', href: '/#projects' },
   { name: 'Contact Us', href: '/#contact' },
+  {
+  name: 'మన సోపిరాల',
+  href: '/sopirala',
+},
 ];
 
 export default function Navbar() {

@@ -1,0 +1,61 @@
+import { useState, useRef, useEffect } from 'react';
+import { Sun, IndianRupee, Wallet, Gift, Phone, FileText, MessageSquare, BookOpen, GraduationCap, Dumbbell, HeartPulse, Apple, Brain, ExternalLink, X } from 'lucide-react';
+
+const sections = [
+ { icon: IndianRupee, title: 'మన ఊరికి ఎంత డబ్బు వచ్చింది?', details: ['చినగంజాం పంచాయతీకి వచ్చిన నిధులు, సోపిరాలకు కేటాయించిన నిధులు వేర్వేరుగా తెలుసుకోవాలి.', 'ప్రభుత్వ లెక్కల్లో ఆర్థిక సంవత్సరం, పంచాయతీ ఎంచుకుని ఆదాయ వ్యయ వివరాలు చూడండి.', 'గ్రామానికి సంబంధించిన ప్రత్యేక లెక్కలు లేకపోతే పనుల వారీగా రికార్డులు అడగండి.'], url: 'https://egramswaraj.gov.in/' },
+ { icon: Wallet, title: 'వచ్చిన డబ్బు దేనికి ఖర్చు చేశారు?', details: ['రోడ్లు, కాలువలు, తాగునీరు, వీధి దీపాలు, పారిశుధ్యం కోసం చేసిన ఖర్చులు తెలుసుకుందాం.', 'పని పేరు, మంజూరైన మొత్తం, చెల్లించిన మొత్తం, పని పూర్తయిందా అనే వివరాలు అడగండి.'], url: 'https://egramswaraj.gov.in/' },
+ { icon: Gift, title: 'ప్రభుత్వం నుంచి మనకు ఏమి వస్తాయి?', details: ['పింఛన్లు, ఉపాధి హామీ, గృహ నిర్మాణ సహాయం, విద్యార్థుల ఉపకార వేతనాలు, రైతుల సంక్షేమ పథకాల గురించి తెలుసుకోండి.', 'ప్రస్తుత అర్హతలు, దరఖాస్తు విధానం కోసం గ్రామ సచివాలయాన్ని సంప్రదించండి.'] },
+ { icon: Phone, title: 'మన సమస్య ఎవరికి చెప్పాలి?', details: ['పంచాయతీ కార్యదర్శి: గ్రామ నిధులు, పారిశుధ్యం.', 'గ్రామ రెవెన్యూ అధికారి: భూముల రికార్డులు.', 'తహసీల్దార్: భూమి, రెవెన్యూ సమస్యలు.', 'మండల అభివృద్ధి అధికారి: గ్రామాభివృద్ధి.', 'జిల్లా కలెక్టర్: జిల్లా స్థాయి సమస్యలు.', 'అధికారుల ఫోన్ నంబర్లు నిర్ధారించిన తరువాత ప్రచురిస్తాము.'], url: 'https://bapatla.ap.gov.in/' },
+ { icon: FileText, title: 'ప్రభుత్వ లెక్కలు ఎలా అడగాలి?', details: ['సమాచార హక్కు చట్టం ద్వారా భారతీయ పౌరులు ప్రభుత్వ రికార్డులు అడగవచ్చు.', 'తెలుగులో దరఖాస్తు రాయవచ్చు. సమాచారం ఎందుకు కావాలో చెప్పాల్సిన అవసరం లేదు.', 'సాధారణంగా 30 రోజుల్లో సమాధానం ఇవ్వాలి. సమాధానం రాకపోతే మొదటి అప్పీల్ చేయవచ్చు.', 'సంబంధిత సమాచార అధికారి, రుసుము వివరాలు నిర్ధారించుకుని దరఖాస్తు ఇవ్వండి.'] },
+ { icon: MessageSquare, title: 'కలెక్టర్‌కు ఫిర్యాదు ఎలా చేయాలి?', details: ['సమస్య, ప్రదేశం, తేదీ, ఆధారాలు, కోరుతున్న పరిష్కారం స్పష్టంగా రాయండి.', 'సంబంధిత కార్యాలయంలో వినతిపత్రం ఇచ్చి రసీదు తీసుకోండి.'], url: 'https://bapatla.ap.gov.in/' },
+ { icon: BookOpen, title: 'మన గ్రామ గ్రంథాలయం', details: ['కథల పుస్తకాలు, పాఠ్యపుస్తకాలు, వార్తాపత్రికలు, పోటీ పరీక్షల పుస్తకాలు అందుబాటులోకి తీసుకురావడం.', 'ప్రస్తుత స్థితి: ప్రతిపాదన.'] },
+ { icon: GraduationCap, title: 'మన పిల్లలకు ఉచిత విద్య', details: ['గణితం, విజ్ఞానశాస్త్రం, పదవ తరగతి, ఇంటర్మీడియట్, ప్రవేశ పరీక్షలు, కంప్యూటర్ విద్య.', 'ప్రస్తుత స్థితి: ప్రతిపాదన.'] },
+ { icon: Dumbbell, title: 'మన గ్రామ వ్యాయామ కేంద్రం', details: ['యువతకు వ్యాయామ పరికరాలు, వృద్ధులకు నడక, వయస్సుకు తగిన సురక్షిత వ్యాయామాలు.', 'ప్రస్తుత స్థితి: ప్రతిపాదన.'] },
+ { icon: HeartPulse, title: 'మన ఆరోగ్యం', details: ['వైద్యుల ఆధ్వర్యంలో మధుమేహం, రక్తపోటు, గుండె ఆరోగ్యం, మానసిక ఆరోగ్యంపై అవగాహన.', 'ప్రస్తుత స్థితి: ప్రతిపాదన.'] },
+ { icon: Apple, title: 'మంచి ఆహారం – మంచి ఆరోగ్యం', details: ['స్థానికంగా దొరికే పప్పులు, కూరగాయలు, పండ్లు, చిరుధాన్యాలతో సమతుల ఆహారం.', 'వ్యక్తిగత ఆరోగ్య సమస్యలకు వైద్యుల సలహా తీసుకోండి.'] },
+ { icon: Brain, title: 'మన యువత – మన భవిష్యత్తు', details: ['ఆత్మవిశ్వాసం, క్రమశిక్షణ, సమయపాలన, ఉద్యోగ మార్గదర్శకత్వం, స్వయం ఉపాధి.'] },
+ { icon: Sun, title: 'మన ఉప్పు సాగు – మన గర్వం', details: ['ఉప్పు సాగు చరిత్ర, తయారీ విధానం, కార్మికుల ఆరోగ్యం, భద్రత, సంక్షేమం, మార్కెట్ అవకాశాలు.'] },
+];
+const years = ['2026–27','2025–26','2024–25','2023–24','2022–23','2021–22'];
+const months = ['అన్ని నెలలు','ఏప్రిల్','మే','జూన్','జూలై','ఆగస్టు','సెప్టెంబర్','అక్టోబర్','నవంబర్','డిసెంబర్','జనవరి','ఫిబ్రవరి','మార్చి'];
+const labels = ['గ్రామ నిధులు','గ్రామ ఖర్చులు','ప్రభుత్వ పథకాలు','అధికారుల వివరాలు','సమాచార హక్కు','కలెక్టర్‌కు ఫిర్యాదు','గ్రంథాలయం','ఉచిత విద్య','వ్యాయామశాల','ఆరోగ్యం','పౌష్టికాహారం','వ్యక్తిత్వ వికాసం','మన ఉప్పు సాగు'];
+export default function SopiralaPage() {
+ const [year,setYear] = useState(years[0]);
+ const [month,setMonth] = useState(months[0]);
+ const [selected,setSelected] = useState<number | null>(null);
+ const dialog = useRef<HTMLDialogElement>(null);
+ const section = selected === null ? null : sections[selected];
+ useEffect(() => {
+   const el = dialog.current;
+   if (selected !== null && el && !el.open) el.showModal();
+ }, [selected]);
+ return (
+ <main lang="te" className="bg-[#f3f7ee] px-3 pb-3 pt-28 text-slate-800" style={{fontFamily:'"Noto Sans Telugu", sans-serif'}}>
+ <div className="mx-auto max-w-7xl space-y-3">
+ <header className="rounded-2xl bg-gradient-to-r from-[#092b20] to-[#237047] px-4 py-3 text-center text-white">
+ <h1 className="text-2xl font-bold leading-relaxed text-amber-300 md:text-3xl">మన సోపిరాల</h1>
+ <p className="text-sm leading-7">చినగంజాం మండలం • బాపట్ల జిల్లా • ఆంధ్రప్రదేశ్</p>
+ <p className="text-xs leading-6 text-green-100">విద్య • ఆరోగ్యం • పారదర్శకత • అభివృద్ధి</p>
+ </header>
+ <section className="rounded-xl border border-green-200 bg-white p-3">
+ <div className="flex flex-wrap items-center justify-between gap-2">
+ <h2 className="font-bold text-green-900">మన గ్రామ నిధుల వివరాలు</h2>
+ <div className="flex flex-wrap gap-2 text-sm">
+ <label>సంవత్సరం <select value={year} onChange={e=>setYear(e.target.value)} className="rounded border border-green-300 bg-white p-1">{years.map(y=><option key={y}>{y}</option>)}</select></label>
+ <label>నెల <select value={month} onChange={e=>setMonth(e.target.value)} className="rounded border border-green-300 bg-white p-1">{months.map(m=><option key={m}>{m}</option>)}</select></label>
+ </div></div>
+ <div className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4">{['పంచాయతీకి వచ్చిన నిధులు','సోపిరాలకు కేటాయించిన నిధులు','సోపిరాల పనులకు విడుదలైన నిధులు','సోపిరాలలో ఖర్చు చేసిన నిధులు'].map(t=><div key={t} className="rounded-lg bg-green-50 p-2 text-center"><p className="text-xs font-semibold leading-6">{t}</p><p className="text-xl font-bold text-green-900">₹ —</p><p className="text-xs leading-5 text-slate-600">వివరాలు సేకరించాలి</p></div>)}</div>
+ <p className="mt-2 text-xs leading-5 text-slate-600">సమాచారం అందలేదు అంటే నిధులు రాలేదని అర్థం కాదు.</p>
+ </section>
+ <section aria-label="మనకు కావాల్సిన సమాచారం" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+ {sections.map((s,i)=>{const Icon=s.icon;return <button key={s.title} type="button" onClick={()=>setSelected(i)} className="flex min-h-16 items-center gap-2 rounded-xl border border-green-200 bg-white p-2 text-left text-sm font-bold leading-6 text-green-900 shadow-sm transition hover:bg-green-100 focus-visible:outline-2 focus-visible:outline-green-700"><Icon size={24} className="shrink-0 text-green-700"/><span>{labels[i]}</span></button>;})}
+ </section>
+ <div className="rounded-xl bg-[#123e30] p-2 text-center text-amber-200 text-sm leading-6">ప్రశ్నించడం మన హక్కు – అభివృద్ధి మన లక్ష్యం</div>
+ <p className="text-center text-xs leading-5 text-slate-600">ఇది ప్రభుత్వ అధికారిక వెబ్‌సైట్ కాదు. అధికారిక ఆధారాలు అందిన తరువాత మాత్రమే నిధుల వివరాలు ప్రచురిస్తాము.</p>
+ </div>
+ <dialog ref={dialog} onClose={()=>setSelected(null)} onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close();}} aria-labelledby="sopirala-dialog-title" className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl border border-green-200 bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-black/60">
+ {section && <div className="p-5"><div className="flex items-start justify-between gap-3"><h2 id="sopirala-dialog-title" className="text-xl font-bold leading-9 text-green-900">{section.title}</h2><button type="button" aria-label="మూసివేయండి" onClick={()=>dialog.current?.close()} className="rounded-lg bg-green-50 p-2"><X size={24}/></button></div><ul className="mt-4 list-disc space-y-3 pl-5 leading-8">{section.details.map(d=><li key={d}>{d}</li>)}</ul>{section.url && <a href={section.url} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-green-800 px-4 py-3 font-bold text-white">ప్రభుత్వ సమాచారం చూడండి <ExternalLink size={16}/></a>}<button type="button" onClick={()=>dialog.current?.close()} className="mt-5 block rounded-lg border border-green-300 px-4 py-2 text-green-900">మూసివేయండి</button></div>}
+ </dialog>
+ </main>
+ );
+}

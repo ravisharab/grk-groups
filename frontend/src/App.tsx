@@ -24,6 +24,7 @@ import InterviewQuestionsPage from './pages/InterviewQuestionsPage';
 
 import { Analytics } from '@vercel/analytics/react';
 import VisitorAnalytics from './components/VisitorAnalytics';
+import SopiralaPage from './pages/sopirala/SopiralaPage';
 
 // Existing GRK Groups Homepage
 
@@ -133,17 +134,18 @@ export default function App() {
           path="/interview/:technology"
           element={<InterviewQuestionsPage />}
         />
+        <Route
+  path="/sopirala"
+  element={<SopiralaPage />}
+/>
 
       </Routes>
 
       {/* Website Footer */}
 
-      <footer className="bg-[#06152f] px-6 py-8 text-center text-slate-300">
-
-        © {new Date().getFullYear()} GRK Groups.
-        All rights reserved.
-
-      </footer>
+     <footer className="flex h-[100px] shrink-0 items-start justify-center bg-[#06152f] px-4 pt-3 text-center text-xs text-slate-300">
+  © {new Date().getFullYear()} GRK Groups. All rights reserved.
+</footer>
 
       {/* Existing Kids Gaming Zone */}
 
