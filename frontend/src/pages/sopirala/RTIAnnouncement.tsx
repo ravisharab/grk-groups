@@ -54,10 +54,6 @@ export default function RTIAnnouncement() {
         మన గ్రామం – మన బాధ్యత – మన భవిష్యత్తు
       </h3>
 
-      <div className="rti-status">
-        ✓ FileMyRTI ద్వారా దరఖాస్తు సమర్పించబడింది
-      </div>
-
       <p className="rti-pending">
         ప్రభుత్వ అధికారిక ధృవీకరణ కోసం వేచి చూస్తున్నాము
       </p>
