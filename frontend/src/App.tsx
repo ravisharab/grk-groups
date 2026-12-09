@@ -25,6 +25,7 @@ import InterviewQuestionsPage from './pages/InterviewQuestionsPage';
 import { Analytics } from '@vercel/analytics/react';
 import VisitorAnalytics from './components/VisitorAnalytics';
 import SopiralaPage from './pages/sopirala/SopiralaPage';
+import KidsPythonPage from './pages/KidsPythonPage';
 
 // Existing GRK Groups Homepage
 
@@ -139,6 +140,7 @@ export default function App() {
   element={<SopiralaPage />}
 />
 
+        <Route path="/kids-python" element={<KidsPythonPage />} />
       </Routes>
 
       {/* Website Footer */}

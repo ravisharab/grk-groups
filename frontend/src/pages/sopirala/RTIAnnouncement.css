@@ -1,0 +1,332 @@
+/* Main RTI banner */
+
+.rti-announcement {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  padding: 45px 25px;
+  margin: 30px 0;
+  border-radius: 24px;
+
+  background: radial-gradient(
+    ellipse at center,
+    #166534 0%,
+    #064e3b 50%,
+    #022c22 100%
+  );
+
+  color: #ffffff;
+  border: 3px solid #facc15;
+
+  animation: rtiBorderGlow 3s ease-in-out infinite;
+}
+
+/* Main Telugu heading */
+
+.rti-announcement .rti-telugu-heading {
+  font-size: clamp(24px, 4vw, 40px);
+  font-weight: 900;
+  color: #fef3c7;
+  text-align: center;
+  margin: 0 0 15px;
+}
+
+/* RTI application heading */
+
+.rti-announcement .rti-heading {
+  font-size: clamp(16px, 3vw, 26px);
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: #86efac;
+  text-align: center;
+  margin: 15px 0;
+}
+
+/* Big blasting RTI number */
+
+.rti-announcement .rti-number {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 10px auto;
+
+  font-size: clamp(38px, 10vw, 115px);
+  font-weight: 900;
+  letter-spacing: clamp(1px, 0.6vw, 8px);
+  line-height: 1.4;
+
+  background: linear-gradient(
+    90deg,
+    #f59e0b,
+    #facc15,
+    #ffffff,
+    #fde047,
+    #f59e0b
+  );
+
+  background-size: 200% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  animation:
+    rtiShine 3s linear infinite,
+    rtiBlast 2s ease-in-out infinite;
+}
+
+/* Village slogan */
+
+.rti-announcement .rti-slogan {
+  font-size: clamp(23px, 4vw, 36px);
+  font-weight: 900;
+  color: #fde047;
+  background: transparent;
+  text-align: center;
+  margin: 20px auto;
+  text-shadow: 0 0 12px #eab30888;
+}
+
+/* Telugu description */
+
+.rti-announcement .rti-telugu-content {
+  max-width: 1100px;
+  margin: 25px auto;
+  padding: 10px 20px;
+  font-size: clamp(17px, 2.2vw, 23px);
+  font-weight: 500;
+  line-height: 2;
+  color: #ffffff;
+  text-align: center;
+}
+
+.rti-announcement .rti-telugu-content p {
+  margin-bottom: 20px;
+  color: #ffffff;
+}
+
+/* Upcoming information */
+
+.rti-announcement .rti-telugu-content .rti-upcoming {
+  color: #fde68a;
+  font-weight: 700;
+}
+
+/* Coming soon */
+
+.rti-announcement .rti-coming-soon {
+  margin: 25px auto;
+  text-align: center;
+  font-size: clamp(24px, 5vw, 45px);
+  font-weight: 900;
+  color: #facc15;
+
+  text-shadow:
+    0 0 8px #facc1588,
+    0 0 20px #f59e0b88;
+
+  animation: rtiBlast 2s ease-in-out infinite;
+}
+
+/* Final Telugu slogan */
+
+.rti-announcement .rti-final-slogan {
+  margin: 30px auto;
+  text-align: center;
+  font-size: clamp(22px, 4vw, 40px);
+  font-weight: 900;
+  line-height: 1.8;
+
+  background: linear-gradient(
+    90deg,
+    #f59e0b,
+    #fde047,
+    #ffffff,
+    #fde047,
+    #f59e0b
+  );
+
+  background-size: 200% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  animation: rtiShine 3s linear infinite;
+}
+
+/* Application status */
+
+.rti-announcement .rti-status {
+  display: inline-block;
+  margin: 15px auto;
+  padding: 12px 25px;
+  border: 1px solid #86efac;
+  border-radius: 30px;
+  background: rgba(22, 163, 74, 0.2);
+  color: #bbf7d0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Pending government acknowledgment */
+
+.rti-announcement .rti-pending {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 14px;
+  color: #a7f3d0;
+}
+
+/* Sparkling stars */
+
+.rti-announcement .rti-sparkle {
+  position: absolute;
+  color: #fde047;
+  font-size: 32px;
+  pointer-events: none;
+  animation: rtiSparkle 2s ease-in-out infinite;
+}
+
+.rti-announcement .sparkle-1 {
+  top: 5%;
+  left: 4%;
+}
+
+.rti-announcement .sparkle-2 {
+  top: 15%;
+  right: 4%;
+  animation-delay: 0.5s;
+}
+
+.rti-announcement .sparkle-3 {
+  bottom: 15%;
+  left: 4%;
+  animation-delay: 1s;
+}
+
+.rti-announcement .sparkle-4 {
+  bottom: 5%;
+  right: 4%;
+  animation-delay: 1.5s;
+}
+
+/* Running lights */
+
+.rti-announcement::before,
+.rti-announcement::after {
+  content: '';
+  position: absolute;
+  left: -100%;
+  width: 100%;
+  height: 5px;
+  pointer-events: none;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #facc15,
+    #ffffff,
+    #facc15,
+    transparent
+  );
+
+  animation: rtiRunningLight 3s linear infinite;
+}
+
+.rti-announcement::before {
+  top: 0;
+}
+
+.rti-announcement::after {
+  bottom: 0;
+  animation-direction: reverse;
+}
+
+/* Animations */
+
+@keyframes rtiShine {
+  from {
+    background-position: 0% center;
+  }
+
+  to {
+    background-position: 200% center;
+  }
+}
+
+@keyframes rtiBlast {
+  0%, 100% {
+    transform: scale(0.98);
+    filter: drop-shadow(0 0 5px #facc1588);
+  }
+
+  50% {
+    transform: scale(1.05);
+    filter: drop-shadow(0 0 20px #f59e0b);
+  }
+}
+
+@keyframes rtiBorderGlow {
+  0%, 100% {
+    box-shadow: 0 0 10px #eab30844;
+  }
+
+  50% {
+    box-shadow: 0 0 25px #eab30888;
+  }
+}
+
+@keyframes rtiSparkle {
+  0%, 100% {
+    opacity: 0.2;
+    transform: scale(0.7);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes rtiRunningLight {
+  to {
+    left: 100%;
+  }
+}
+
+/* Mobile responsive */
+
+@media (max-width: 600px) {
+  .rti-announcement {
+    padding: 25px 12px;
+    border-radius: 16px;
+  }
+
+  .rti-announcement .rti-telugu-content {
+    padding: 5px;
+    font-size: 17px;
+    line-height: 1.9;
+  }
+
+  .rti-announcement .rti-number {
+    font-size: clamp(32px, 10vw, 60px);
+    letter-spacing: 2px;
+  }
+
+  .rti-announcement .rti-sparkle {
+    font-size: 18px;
+  }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .rti-announcement,
+  .rti-announcement *,
+  .rti-announcement::before,
+  .rti-announcement::after {
+    animation: none;
+  }
+}

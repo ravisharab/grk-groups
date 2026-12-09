@@ -17,6 +17,7 @@ const navLinks = [
   { name: 'Services', href: '/services' },
   { name: 'GRK Fashion', href: '/fashion' },
   { name: 'Interview Prep', href: '/interview' },
+  { name: 'Kids Python', href: '/kids-python' },
   { name: 'Projects', href: '/#projects' },
   { name: 'Contact Us', href: '/#contact' },
   {
