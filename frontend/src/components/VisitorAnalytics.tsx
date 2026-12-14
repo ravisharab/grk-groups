@@ -11,6 +11,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 
+import IndiaVisitorLocations from './IndiaVisitorLocations';
 import { supabase } from '../lib/supabase';
 
 type VisitorStats = {
@@ -37,6 +38,7 @@ function getVisitorId(): string {
 export default function VisitorAnalytics() {
   const [isOwner, setIsOwner] = useState(false);
   const [open, setOpen] = useState(false);
+  const [locationDay, setLocationDay] = useState<'Today' | 'Yesterday' | null>(null);
 
   const popupRef = useDismissPopup(
     open, setOpen, 'analytics'
@@ -65,6 +67,16 @@ export default function VisitorAnalytics() {
     }
 
     void recordVisit();
+
+    try {
+      void fetch('/api/india-visitor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visitor: getVisitorId() }),
+      }).catch(() => {});
+    } catch {
+      // Location reporting is optional when browser storage is unavailable.
+    }
 
     const interval = window.setInterval(
       () => void recordVisit(),
@@ -272,8 +284,19 @@ export default function VisitorAnalytics() {
               return (
                 <div
                   key={item.label}
-                  className="rounded-xl border border-amber-400/20 bg-[#102747] p-3 text-center"
+                  className="relative rounded-xl border border-amber-400/20 bg-[#102747] p-3 text-center"
                 >
+                  {(item.label === 'Today' || item.label === 'Yesterday') && (
+                    <button type="button"
+                      aria-label={`Show visitor locations for ${item.label.toLowerCase()}`}
+                      aria-expanded={locationDay === item.label}
+                      onClick={() => {
+                        const day = item.label === 'Today' ? 'Today' : 'Yesterday';
+                        setLocationDay(current => current === day ? null : day);
+                      }}
+                      className="absolute inset-0 rounded-xl hover:ring-2 hover:ring-amber-300 focus-visible:ring-2 focus-visible:ring-amber-300"
+                    />
+                  )}
                   <Icon
                     size={19}
                     className="mx-auto mb-2 text-amber-300"
@@ -288,10 +311,15 @@ export default function VisitorAnalytics() {
                   <p className="mt-1 text-[11px] text-slate-300">
                     {item.label}
                   </p>
+                  {(item.label === 'Today' || item.label === 'Yesterday') && (
+                    <p className="mt-1 text-[10px] text-amber-300 underline">View locations</p>
+                  )}
                 </div>
               );
             })}
           </div>
+
+          {locationDay && <IndiaVisitorLocations key={locationDay} day={locationDay} refresh={refresh} close={() => setLocationDay(null)} />}
 
           {error && (
             <p className="mt-3 text-center text-xs text-red-400">
