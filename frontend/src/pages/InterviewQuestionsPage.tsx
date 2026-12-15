@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 
 import QuestionCard from '../components/interview/QuestionCard';
+import JavaCodingPad from '../components/interview/JavaCodingPad';
 
 import { javaQuestions } from '../data/interview/javaQuestions';
 
@@ -557,11 +558,15 @@ function LearningSession({
 
                   </div>
 
-                  <QuestionCard
-                    key={currentQuestion.id}
-                    question={currentQuestion}
-                    index={currentIndex}
-                  />
+                  {technology.slug === 'coding' ? (
+                    <JavaCodingPad key={currentQuestion.id} question={currentQuestion} />
+                  ) : (
+                    <QuestionCard
+                      key={currentQuestion.id}
+                      question={currentQuestion}
+                      index={currentIndex}
+                    />
+                  )}
 
                   {/* Previous and Next Buttons */}
 
