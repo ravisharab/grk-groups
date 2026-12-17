@@ -1,0 +1,56 @@
+.jobs-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: jobs-upsc-marquee 26s linear infinite;
+}
+
+.jobs-marquee-message,
+.jobs-marquee-copy {
+  flex: none;
+  padding-inline: 1.25rem 3rem;
+  white-space: nowrap;
+  text-shadow: 0 0 10px rgb(252 211 77 / 45%);
+}
+
+.jobs-marquee-window:hover .jobs-marquee-track {
+  animation-play-state: paused;
+}
+
+.jobs-marquee-track[data-paused='true'] {
+  width: auto;
+  animation: none;
+}
+
+.jobs-marquee-track[data-paused='true'] .jobs-marquee-message {
+  flex: 1 1 auto;
+  padding-inline: 1.25rem;
+  white-space: normal;
+}
+
+.jobs-marquee-track[data-paused='true'] .jobs-marquee-copy {
+  display: none;
+}
+
+@keyframes jobs-upsc-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jobs-marquee-track {
+    width: auto;
+    animation: none;
+  }
+
+  .jobs-marquee-message {
+    flex: 1 1 auto;
+    padding-inline: 1.25rem;
+    white-space: normal;
+  }
+
+  .jobs-marquee-copy,
+  .jobs-marquee-control {
+    display: none;
+  }
+}

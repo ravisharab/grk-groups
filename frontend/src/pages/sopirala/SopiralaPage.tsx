@@ -1,3 +1,4 @@
+import UpscNotification from '../../components/sopirala/UpscNotification';
 import PanchayatFacilities from '../../components/sopirala/PanchayatFacilities';
 import { Megaphone } from 'lucide-react';
 import JanaSenaComplaint from '../../components/sopirala/JanaSenaComplaint';
@@ -98,6 +99,7 @@ export default function SopiralaPage() {
 </header>
 
 <RTIAnnouncement />
+ <UpscNotification />
  <AnnualFinanceDashboard />
  <section aria-label="మనకు కావాల్సిన సమాచారం" className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
  {sections.map((s,i)=>{return <button key={s.title} type="button" onClick={()=>setSelected(i)} className={`${tileColors[i]} flex min-h-[180px] flex-col items-center justify-center gap-3 rounded-xl border-2 p-4 text-center text-xl font-bold leading-8 text-[#101C32] shadow-md transition-all duration-300 hover:brightness-105 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-[#1E3A5F]`}>{i === 9 ? <img src="/sopirala/janasena-portrait.webp" alt="జనసేన" className="h-14 w-14 shrink-0 rounded-full border-2 border-red-600 object-cover object-top" /> : <span

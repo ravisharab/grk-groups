@@ -24,6 +24,7 @@ import InterviewQuestionsPage from './pages/InterviewQuestionsPage';
 
 import { Analytics } from '@vercel/analytics/react';
 import VisitorAnalytics from './components/VisitorAnalytics';
+import JobsPage from './pages/JobsPage';
 import SopiralaPage from './pages/sopirala/SopiralaPage';
 import KidsPythonPage from './pages/KidsPythonPage';
 
@@ -141,6 +142,7 @@ export default function App() {
 />
 
         <Route path="/kids-python" element={<KidsPythonPage />} />
+        <Route path="/jobs" element={<JobsPage />} />
       </Routes>
 
       {/* Website Footer */}
