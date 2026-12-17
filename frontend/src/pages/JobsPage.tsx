@@ -22,10 +22,16 @@ const categories = [
   },
   {
     title: 'బ్యాంకింగ్ ఉద్యోగాలు',
-    description: 'PO, క్లర్క్, స్పెషలిస్ట్ ఆఫీసర్ మరియు ప్రాంతీయ గ్రామీణ బ్యాంకుల పోస్టులు.',
+    description: 'ఉమ్మడి బ్యాంకు నియామకాలు, గ్రామీణ బ్యాంకుల పరీక్షలు మరియు ప్రభుత్వ, ప్రైవేట్ బ్యాంకుల ఉద్యోగ అవకాశాలు.',
     portals: [
       { label: 'IBPS', url: 'https://www.ibps.in/' },
-      { label: 'SBI Careers', url: 'https://sbi.co.in/web/careers' },
+      { label: 'SBI Careers', url: 'https://sbi.bank.in/web/careers/current-openings' },
+      { label: 'Bank of Baroda', url: 'https://bankofbaroda.bank.in/career/current-opportunities' },
+      { label: 'Union Bank of India', url: 'https://www.unionbankofindia.bank.in/en/common/human-resources' },
+      { label: 'HDFC Bank', url: 'https://www.hdfc.bank.in/careers' },
+      { label: 'ICICI Bank', url: 'https://careers.icici.bank.in/' },
+      { label: 'Axis Bank', url: 'https://www.axis.bank.in/careers' },
+      { label: 'Kotak Mahindra Bank', url: 'https://www.kotak.bank.in/en/about-us/careers.html' },
     ],
   },
   {
