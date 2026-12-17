@@ -115,11 +115,16 @@ export default function JobsPage() {
                 <ul className="mt-4 flex flex-wrap gap-2">
                   {category.portals.map(portal => (
                     <li key={portal.url}>
-                      <a href={portal.url} className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900 underline-offset-4 hover:underline">
-                        {portal.label}
-                        <ArrowUpRight aria-hidden="true" size={14} />
-                      </a>
-                    </li>
+  <a
+    href={portal.url}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900 underline-offset-4 hover:underline"
+  >
+    {portal.label}
+    <ArrowUpRight aria-hidden="true" size={14} />
+  </a>
+</li>
                   ))}
                 </ul>
               </li>
