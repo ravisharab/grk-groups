@@ -1,9 +1,12 @@
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Chess } from 'chess.js';
 import type { Square, Move } from 'chess.js';
 import {
   X,
+  Maximize,
+  Minimize,
   RotateCcw,
   Undo2,
   Trophy,
@@ -165,6 +168,37 @@ export default function ChessGame({
   onClose,
 }: ChessGameProps) {
   const open = true;
+  const gameWindow = useRef<HTMLDivElement>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fullscreenNotice, setFullscreenNotice] = useState('');
+
+  useEffect(() => {
+    const previous = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    const sync = () => {
+      setFullscreen(document.fullscreenElement === gameWindow.current);
+      setFullscreenNotice('');
+    };
+    document.addEventListener('fullscreenchange', sync);
+    return () => {
+      document.documentElement.style.overflow = previous;
+      document.removeEventListener('fullscreenchange', sync);
+    };
+  }, []);
+
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement === gameWindow.current) {
+        await document.exitFullscreen();
+      } else if (gameWindow.current?.requestFullscreen) {
+        await gameWindow.current.requestFullscreen();
+      } else {
+        setFullscreenNotice('Browser fullscreen is unavailable — chess already fills this window.');
+      }
+    } catch {
+      setFullscreenNotice('Browser fullscreen is unavailable — chess already fills this window.');
+    }
+  }
 
   const [game] = useState(() => new Chess());
 
@@ -336,9 +370,12 @@ export default function ChessGame({
   }
 
   function closeGame() {
-  setThinking(false);
-  onClose();
-}
+    if (document.fullscreenElement === gameWindow.current) {
+      void document.exitFullscreen().catch(() => {});
+    }
+    setThinking(false);
+    onClose();
+  }
 
   function statusMessage() {
     if (game.isCheckmate()) {
@@ -387,45 +424,230 @@ export default function ChessGame({
     .filter(move => move.color === 'b' && move.captured)
     .map(move => PIECES[`w${move.captured}`]);
 
-  return (
-    <div className="fixed bottom-5 right-5 z-[100]">
-      {open && (
-        <div
-          role="dialog"
-          aria-label="GRK Chess Academy"
-          className="mb-3 max-h-[85dvh] w-[min(440px,calc(100vw-40px))] overflow-y-auto rounded-3xl border border-amber-400/40 bg-[#081329] text-white shadow-2xl"
-        >
-          {/* Header */}
+  return createPortal(
+    <div
+      ref={gameWindow}
+      role="dialog"
+      aria-modal="true"
+      aria-label="GRK Chess Academy"
+      className="fixed inset-0 z-[10000] flex h-dvh w-full flex-col overflow-hidden bg-[#081329] text-white"
+    >
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-amber-400/20 bg-[#102747] px-3 py-2 sm:px-5 sm:py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span aria-hidden="true" className="text-3xl text-amber-300 sm:text-4xl">♞</span>
+          <h2 className="truncate text-lg font-black text-amber-300 sm:text-2xl">GRK Chess Academy</h2>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <button
+            type="button"
+            onClick={() => void toggleFullscreen()}
+            aria-label={fullscreen ? 'Exit full screen' : 'Enter full screen'}
+            aria-pressed={fullscreen}
+            title={fullscreen ? 'Exit full screen' : 'Full screen'}
+            className="rounded-lg border border-amber-400/40 p-2 text-amber-200 hover:bg-white/10"
+          >
+            {fullscreen ? <Minimize size={22} /> : <Maximize size={22} />}
+          </button>
+          <button
+            type="button"
+            onClick={closeGame}
+            aria-label="Close chess game"
+            className="rounded-lg border border-white/10 p-2 hover:bg-white/10"
+          >
+            <X size={22} />
+          </button>
+        </div>
+      </header>
+      {fullscreenNotice && <p role="status" className="shrink-0 px-3 pt-2 text-center text-xs text-amber-200">{fullscreenNotice}</p>}
+      <main className="grid min-h-0 flex-1 gap-3 overflow-y-auto p-3 md:grid-cols-[minmax(0,1fr)_minmax(240px,320px)] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden xl:grid-cols-[minmax(0,1fr)_360px]">
+        <section aria-label="Chess board" className="flex min-w-0 flex-col gap-2 md:min-h-0">
+            {/* Game status */}
 
-          <div className="flex items-center justify-between border-b border-amber-400/20 bg-[#102747] p-4">
-            <div className="flex items-center gap-3">
-              <span className="text-4xl text-amber-300">
-                ♞
-              </span>
-
-              <div>
-                <h2 className="text-xl font-black text-amber-300">
-                  GRK Chess Academy
-                </h2>
-
-                <p className="text-xs text-slate-300">
-                  Think • Learn • Win
-                </p>
-              </div>
+            <div
+              aria-live="polite"
+              className="shrink-0 rounded-xl border border-white/10 bg-[#102747] px-3 py-2 text-center text-sm font-bold text-amber-300 sm:text-base"
+            >
+              {statusMessage()}
             </div>
 
-            <button
-              type="button"
-              onClick={closeGame}
-              aria-label="Close chess game"
-              className="rounded-full p-2 hover:bg-white/10"
-            >
-              <X size={22} />
-            </button>
+            {/* Black captured pieces */}
+
+            <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-1 px-1">
+              <span className="text-xs font-bold text-slate-400">
+                {mode === 'computer'
+                  ? '🤖 Computer'
+                  : 'Black Player'}
+              </span>
+
+              <span className="text-xl">
+                {capturedByBlack.join(' ')}
+              </span>
+            </div>
+
+          <div className="relative flex w-full items-center justify-center md:min-h-0 md:flex-1 md:[container-type:size]">
+            {/* Chessboard */}
+
+            <div className="relative grid aspect-square w-full max-w-[100dvh] grid-cols-8 grid-rows-8 overflow-hidden rounded-lg border-2 border-amber-400 shadow-2xl [container-type:inline-size] md:w-[min(100cqw,100cqh)] md:max-w-none">
+              {board.map((row, rowIndex) =>
+                row.map((piece, colIndex) => {
+                  const square = (
+                    'abcdefgh'[colIndex] +
+                    (8 - rowIndex)
+                  ) as Square;
+
+                  const isLight =
+                    (rowIndex + colIndex) % 2 === 0;
+
+                  const isSelected =
+                    selected === square;
+
+                  const isLegal =
+                    legalMoves.includes(square);
+
+                  const isLastMove =
+                    lastMove?.from === square ||
+                    lastMove?.to === square;
+
+                  const isCheckedKing =
+                    game.isCheck() &&
+                    piece?.type === 'k' &&
+                    piece.color === game.turn();
+
+                  const background =
+                    isCheckedKing
+                      ? '#ef7777'
+                      : isSelected
+                        ? '#facc15'
+                        : isLastMove
+                          ? '#c5ce76'
+                          : isLight
+                            ? '#f0d9b5'
+                            : '#b58863';
+
+                  return (
+                    <button
+                      key={square}
+                      type="button"
+                      aria-label={
+                        `${square} ${
+                          piece
+                            ? piece.color + piece.type
+                            : 'empty'
+                        }`
+                      }
+                      onClick={() => selectSquare(square)}
+                      style={{ backgroundColor: background }}
+                      className="relative flex min-h-0 min-w-0 items-center justify-center"
+                    >
+                      {/* Rank labels */}
+
+                      {colIndex === 0 && (
+                        <span className="absolute left-0.5 top-0.5 text-[clamp(9px,1.7cqw,17px)] font-bold text-slate-700">
+                          {8 - rowIndex}
+                        </span>
+                      )}
+
+                      {/* File labels */}
+
+                      {rowIndex === 7 && (
+                        <span className="absolute bottom-0 right-0.5 text-[clamp(9px,1.7cqw,17px)] font-bold text-slate-700">
+                          {'abcdefgh'[colIndex]}
+                        </span>
+                      )}
+
+                      {/* Chess pieces */}
+
+                      {piece && (
+                        <span
+                          style={{
+                            color:
+                              piece.color === 'w'
+                                ? '#fffdf4'
+                                : '#111827',
+                            textShadow:
+                              piece.color === 'w'
+                                ? '1px 1px 2px #111827, -1px -1px 1px #111827'
+                                : '0 1px 1px #ffffff',
+                            fontFamily:
+                              'Segoe UI Symbol, Arial Unicode MS, serif',
+                            fontSize:
+                              '9.3cqw',
+                            lineHeight: 1,
+                          }}
+                          className="relative z-10 select-none"
+                        >
+                          {PIECES[
+                            `${piece.color}${piece.type}`
+                          ]}
+                        </span>
+                      )}
+
+                      {/* Legal move indicators */}
+
+                      {isLegal && (
+                        <span
+                          className={
+                            piece
+                              ? 'absolute inset-1 rounded-full border-4 border-green-700/70'
+                              : 'absolute h-[26%] w-[26%] rounded-full bg-green-800/50'
+                          }
+                        />
+                      )}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Pawn promotion */}
+
+            {promotion && (
+              <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#081329]/80 p-3">
+                <div className="w-full max-w-xs rounded-xl border border-amber-400 bg-[#102747] p-4 shadow-2xl">
+                <p className="mb-3 text-center text-sm font-bold text-amber-300">
+                  Choose your promotion piece
+                </p>
+
+                <div className="grid grid-cols-4 gap-2">
+                  {(['q', 'r', 'b', 'n'] as const)
+                    .map(piece => (
+                      <button
+                        key={piece}
+                        type="button"
+                        onClick={() =>
+                          makeMove(
+                            promotion.from,
+                            promotion.to,
+                            piece
+                          )
+                        }
+                        className="rounded-lg bg-amber-400 py-2 text-3xl text-slate-950"
+                      >
+                        {PIECES[`${game.turn()}${piece}`]}
+                      </button>
+                    ))}
+                </div>
+                </div>
+              </div>
+            )}
+
           </div>
+            {/* White captured pieces */}
 
-          <div className="space-y-3 p-4">
+            <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-1 px-1">
+              <span className="text-xs font-bold text-slate-400">
+                {mode === 'computer'
+                  ? '👤 You — White'
+                  : 'White Player'}
+              </span>
 
+              <span className="text-xl">
+                {capturedByWhite.join(' ')}
+              </span>
+            </div>
+
+        </section>
+        <aside aria-label="Chess settings and move history" className="min-w-0 space-y-3 rounded-xl border border-white/10 bg-[#0c1c35] p-3 md:min-h-0 md:overflow-y-auto sm:p-4">
             {/* Game mode */}
 
             <div className="grid grid-cols-2 gap-2">
@@ -476,187 +698,6 @@ export default function ChessGame({
               </div>
             )}
 
-            {/* Game status */}
-
-            <div
-              aria-live="polite"
-              className="rounded-xl border border-white/10 bg-[#102747] p-3 text-center text-sm font-bold text-amber-300"
-            >
-              {statusMessage()}
-            </div>
-
-            {/* Black captured pieces */}
-
-            <div className="flex min-h-8 items-center justify-between">
-              <span className="text-xs font-bold text-slate-400">
-                {mode === 'computer'
-                  ? '🤖 Computer'
-                  : 'Black Player'}
-              </span>
-
-              <span className="text-xl">
-                {capturedByBlack.join(' ')}
-              </span>
-            </div>
-
-            {/* Chessboard */}
-
-            <div className="grid grid-cols-8 overflow-hidden rounded-lg border-2 border-amber-400">
-              {board.map((row, rowIndex) =>
-                row.map((piece, colIndex) => {
-                  const square = (
-                    'abcdefgh'[colIndex] +
-                    (8 - rowIndex)
-                  ) as Square;
-
-                  const isLight =
-                    (rowIndex + colIndex) % 2 === 0;
-
-                  const isSelected =
-                    selected === square;
-
-                  const isLegal =
-                    legalMoves.includes(square);
-
-                  const isLastMove =
-                    lastMove?.from === square ||
-                    lastMove?.to === square;
-
-                  const isCheckedKing =
-                    game.isCheck() &&
-                    piece?.type === 'k' &&
-                    piece.color === game.turn();
-
-                  const background =
-                    isCheckedKing
-                      ? '#ef7777'
-                      : isSelected
-                        ? '#facc15'
-                        : isLastMove
-                          ? '#c5ce76'
-                          : isLight
-                            ? '#f0d9b5'
-                            : '#b58863';
-
-                  return (
-                    <button
-                      key={square}
-                      type="button"
-                      aria-label={
-                        `${square} ${
-                          piece
-                            ? piece.color + piece.type
-                            : 'empty'
-                        }`
-                      }
-                      onClick={() => selectSquare(square)}
-                      style={{ backgroundColor: background }}
-                      className="relative flex aspect-square min-w-0 items-center justify-center"
-                    >
-                      {/* Rank labels */}
-
-                      {colIndex === 0 && (
-                        <span className="absolute left-0.5 top-0.5 text-[9px] font-bold text-slate-700">
-                          {8 - rowIndex}
-                        </span>
-                      )}
-
-                      {/* File labels */}
-
-                      {rowIndex === 7 && (
-                        <span className="absolute bottom-0 right-0.5 text-[9px] font-bold text-slate-700">
-                          {'abcdefgh'[colIndex]}
-                        </span>
-                      )}
-
-                      {/* Chess pieces */}
-
-                      {piece && (
-                        <span
-                          style={{
-                            color:
-                              piece.color === 'w'
-                                ? '#fffdf4'
-                                : '#111827',
-                            textShadow:
-                              piece.color === 'w'
-                                ? '1px 1px 2px #111827, -1px -1px 1px #111827'
-                                : '0 1px 1px #ffffff',
-                            fontFamily:
-                              'Segoe UI Symbol, Arial Unicode MS, serif',
-                            fontSize:
-                              'clamp(20px, 8vw, 38px)',
-                            lineHeight: 1,
-                          }}
-                          className="relative z-10 select-none"
-                        >
-                          {PIECES[
-                            `${piece.color}${piece.type}`
-                          ]}
-                        </span>
-                      )}
-
-                      {/* Legal move indicators */}
-
-                      {isLegal && (
-                        <span
-                          className={
-                            piece
-                              ? 'absolute inset-1 rounded-full border-4 border-green-700/70'
-                              : 'absolute h-3 w-3 rounded-full bg-green-800/50'
-                          }
-                        />
-                      )}
-                    </button>
-                  );
-                })
-              )}
-            </div>
-
-            {/* Pawn promotion */}
-
-            {promotion && (
-              <div className="rounded-xl border border-amber-400 bg-[#102747] p-3">
-                <p className="mb-3 text-center text-sm font-bold text-amber-300">
-                  Choose your promotion piece
-                </p>
-
-                <div className="grid grid-cols-4 gap-2">
-                  {(['q', 'r', 'b', 'n'] as const)
-                    .map(piece => (
-                      <button
-                        key={piece}
-                        type="button"
-                        onClick={() =>
-                          makeMove(
-                            promotion.from,
-                            promotion.to,
-                            piece
-                          )
-                        }
-                        className="rounded-lg bg-amber-400 py-2 text-3xl text-slate-950"
-                      >
-                        {PIECES[`${game.turn()}${piece}`]}
-                      </button>
-                    ))}
-                </div>
-              </div>
-            )}
-
-            {/* White captured pieces */}
-
-            <div className="flex min-h-8 items-center justify-between">
-              <span className="text-xs font-bold text-slate-400">
-                {mode === 'computer'
-                  ? '👤 You — White'
-                  : 'White Player'}
-              </span>
-
-              <span className="text-xl">
-                {capturedByWhite.join(' ')}
-              </span>
-            </div>
-
             {/* Game controls */}
 
             <div className="grid grid-cols-2 gap-2">
@@ -694,7 +735,7 @@ export default function ChessGame({
                 </h3>
               </div>
 
-              <div className="max-h-24 overflow-y-auto text-xs text-slate-300">
+              <div className="max-h-48 overflow-y-auto text-sm text-slate-300 md:max-h-[35dvh]">
                 {history.length === 0 ? (
                   <p>No moves yet. Start playing!</p>
                 ) : (
@@ -725,12 +766,12 @@ export default function ChessGame({
               </div>
             </div>
 
-            <p className="text-center text-xs text-slate-400">
-              Select a piece, then choose a highlighted square.
-            </p>
-          </div>
-        </div>
-      )}
-    </div>
+          <p className="text-center text-xs text-slate-400">
+            Select a piece, then choose a highlighted square.
+          </p>
+        </aside>
+      </main>
+    </div>,
+    document.body
   );
 }
