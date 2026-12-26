@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, ArrowUp, Bomb, Crosshair, Maximize, Minimize, Pause, Play, Shield, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bomb, Crosshair, Maximize, Minimize, Pause, Play, Rocket, Shield, Volume2, VolumeX, X } from 'lucide-react';
 
 const W = 960, H = 540, GROUND = 430;
-type Control = 'left' | 'right' | 'jump' | 'fire' | 'shield' | 'bomb';
+type Control = 'left' | 'right' | 'jump' | 'descend' | 'fire' | 'shield' | 'bomb' | 'flight';
 type Mode = 'ready' | 'playing' | 'paused' | 'lost';
 type Enemy = { x: number; y: number; hp: number; max: number; kind: 'walker' | 'drone' | 'dragon'; fire: number; phase: number; breath: number; aim: number; facing: number; charging: boolean; orbTimer: number; fireballTimer: number };
 type Bolt = { x: number; y: number; vx: number; vy: number; hostile: boolean; power: number; tier?: number; fireball?: boolean; redLaser?: boolean; originX?: number };
@@ -20,20 +20,173 @@ function readBalance() {
     return Number.isSafeInteger(n) && n > 0 ? n : 0;
   } catch { return 0; }
 }
+// Original encouragement for young players. Shuffle without repeats until the deck is exhausted.
+const HERO_QUOTES = [
+  "Learn something new every day; small discoveries build a bright future.",
+  "Study with patience, and let your understanding grow one step at a time.",
+  "A little practice today makes tomorrow's challenges easier.",
+  "Ask questions when you are curious; questions open doors to learning.",
+  "Read a few pages every day and watch your imagination grow.",
+  "Try to understand the lesson, not just remember the answer.",
+  "A mistake is a clue that can help you learn.",
+  "Give your schoolwork your best effort, even when nobody is watching.",
+  "Celebrate the progress you make, not just the marks you receive.",
+  "Practice the things you find difficult until they feel familiar.",
+  "Good study habits give your dreams a strong foundation.",
+  "Success grows from curiosity, steady effort and patience.",
+  "A focused fifteen minutes of learning can make a real difference.",
+  "Be proud when you solve a problem you once thought was too hard.",
+  "Use what you learn to help someone else understand.",
+  "Reading can take you to places you have never visited.",
+  "Take a break when you need one, then return ready to learn.",
+  "Start with one small goal instead of worrying about the whole journey.",
+  "Your brain gets stronger when you challenge it kindly.",
+  "Today is a wonderful day to practice something new.",
+  "Listen carefully to your parents and thank them for their care.",
+  "A kind word at home can brighten everyone's day.",
+  "Show your family your love through small helpful actions.",
+  "Remember to say thank you when someone helps you.",
+  "Help at home when you can; small contributions matter.",
+  "Your parents' efforts deserve appreciation, and so do your own.",
+  "Make time for family conversations and listen with an open heart.",
+  "Be honest with your loved ones, even when telling the truth feels difficult.",
+  "Respect your parents and also share your thoughts with them kindly.",
+  "A warm smile can make someone you love feel appreciated.",
+  "Ask your family about their day and really listen to their answer.",
+  "Do your part to make home a peaceful and welcoming place.",
+  "Treat your siblings with the same kindness you hope to receive.",
+  "Share your joys and worries with people who care about you.",
+  "Say sorry sincerely when you hurt someone's feelings.",
+  "Family love grows when we listen, forgive and help each other.",
+  "Notice the little things your caregivers do to support you.",
+  "Spend time with the people you love; those moments are precious.",
+  "Your value is not measured by achievements; you deserve love as you are.",
+  "Make a loved one smile by doing something thoughtful.",
+  "Be truthful even when nobody would know if you told a lie.",
+  "Keep your promises, and admit it when you cannot.",
+  "Choose what is right rather than what is easy.",
+  "Honesty builds trust one choice at a time.",
+  "Be fair when you play, whether you win or lose.",
+  "A real hero uses strength to protect and help others.",
+  "Treat everyone with respect, regardless of their differences.",
+  "Stand up for someone who is being treated unfairly.",
+  "Listen before deciding that someone else is wrong.",
+  "Kindness is something you can practice every day.",
+  "Share when you can, and ask politely when you need something.",
+  "Be gentle with yourself when you make a mistake.",
+  "Speak in a way that makes others feel safe and respected.",
+  "Doing the right thing matters more than getting praise.",
+  "Be a friend who listens, encourages and keeps their word.",
+  "Your actions can show more kindness than your words alone.",
+  "Apologize when you make a mistake, then try to do better.",
+  "Make room for people who feel left out.",
+  "Give credit to the people who helped you succeed.",
+  "Use your courage to make good choices, not to show off.",
+  "Keep trying, even if the first attempt does not work.",
+  "Every difficult task can begin with one manageable step.",
+  "Do not compare your beginning with someone else's progress.",
+  "Be patient with yourself while you learn a new skill.",
+  "Some days are difficult; your best effort still counts.",
+  "Failure does not define you; it gives you information for next time.",
+  "Practice builds confidence more reliably than wishing does.",
+  "It is brave to ask for help when you need it.",
+  "Let your curiosity be stronger than your fear of mistakes.",
+  "Rest is part of growing stronger, not a reason to feel guilty.",
+  "Celebrate a small victory today and keep moving forward.",
+  "Take a deep breath before responding when you feel frustrated.",
+  "Big goals are easier when you break them into small steps.",
+  "Try a different approach when your first plan does not work.",
+  "Keep your dreams flexible as you discover new interests.",
+  "Your progress can be slow and still be meaningful.",
+  "Be proud of your persistence, even when you do not win.",
+  "Learning takes time, so give yourself the time you need.",
+  "An honest effort is something worth celebrating.",
+  "You can begin again after a disappointing day.",
+  "Read widely and let new ideas inspire you.",
+  "Explore how things work instead of taking them for granted.",
+  "Create something with your imagination, even if it is simple.",
+  "Listen to different ideas and see what you can learn.",
+  "Use technology to discover, create and solve problems.",
+  "Look for the interesting question behind an ordinary problem.",
+  "Try drawing, reading, building or writing something new.",
+  "Different people have different strengths; learn from one another.",
+  "A curious mind finds opportunities to learn everywhere.",
+  "Ask why, ask how, and enjoy discovering the answers.",
+  "Science begins with noticing something and wondering about it.",
+  "Use mathematics to explore patterns in the world around you.",
+  "Share a story that made you think in a new way.",
+  "Creativity grows when you allow yourself to experiment.",
+  "Your next great idea might begin with a simple question.",
+  "Take care of your books and learning materials.",
+  "Find something useful to learn from a difficult experience.",
+  "Respect the knowledge of others while forming your own ideas.",
+  "Enjoy the process of learning, not only the final result.",
+  "Make time for activities that let you discover new strengths.",
+  "Be kind to animals and care for the world around you.",
+  "Leave a place a little better than you found it.",
+  "Help a friend celebrate their success without comparing yourself.",
+  "Include others in games and give everyone a fair chance.",
+  "Save some time each day for fresh air, movement and rest.",
+  "Be thankful for the people who teach and encourage you.",
+  "Use your words to encourage, never to put someone down.",
+  "Practice patience when a younger child is learning.",
+  "A thoughtful question can make a conversation more meaningful.",
+  "Offer help when you notice someone having a difficult day.",
+  "Take responsibility for your actions and learn from them.",
+  "Choose friends who encourage kindness and honesty.",
+  "Let your confidence grow from your effort, not from being better than others.",
+  "Be respectful when you disagree; different opinions can teach us.",
+  "Make a habit of noticing one good thing each day.",
+  "Spend your time on things that help you learn, play and grow.",
+  "Your talents become more useful when you share them generously.",
+  "Be a hero in everyday life by choosing courage, kindness and truth.",
+  "Dream big, work steadily and enjoy the person you are becoming.",
+  "Tomorrow is another chance to learn, help and try again.",
+] as const;
+const QUOTE_INTERVAL = 24;
+function shuffledQuoteDeck() {
+  const deck = HERO_QUOTES.map((_, i) => i);
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
 type World = {
   width: number; height: number; ground: number;
+  flying: boolean; flightTarget: number; quote: string; quoteDeck: number[]; quoteTimer: number;
   redLasers: number; fireRequested: boolean; gift: string;
   x: number; y: number; vy: number; face: number; health: number; city: number; cityCleared: boolean;
   inv: number; cooldown: number; muzzleFlash: number; lastRedShot: boolean; score: number; killed: number; spawned: number; dragons: number;
   spawn: number; delay: number; time: number; weapon: number; bombCooldown: number; bombRequested: boolean; bombs: EnergyBomb[]; blasts: Blast[]; enemies: Enemy[]; bolts: Bolt[]; sparks: Particle[]; pickups: Pickup[];
 };
-const fresh = (): World => ({
+const fresh = (): World => {
+  const quoteDeck = shuffledQuoteDeck();
+  return ({
   width: W, height: H, ground: GROUND,
+  flying: false, flightTarget: GROUND, quote: HERO_QUOTES[quoteDeck.pop()!], quoteDeck, quoteTimer: QUOTE_INTERVAL,
   redLasers: 0, fireRequested: false, gift: "",
   x: 175, y: GROUND, vy: 0, face: 1, health: 100, city: 0, cityCleared: false,
   inv: 0, cooldown: 0, muzzleFlash: 0, lastRedShot: false, score: 0, killed: 0, spawned: 0, dragons: 0, spawn: 1, delay: 0, time: 0,
   weapon: 1, bombCooldown: 0, bombRequested: false, bombs: [], blasts: [], enemies: [], bolts: [], sparks: [], pickups: [],
-});
+  });
+};
+function nextQuote(w: World) {
+  if (!w.quoteDeck.length) {
+    w.quoteDeck = shuffledQuoteDeck();
+    // Avoid repeating the last message at the boundary between shuffled decks.
+    const last = w.quoteDeck.length - 1;
+    if (HERO_QUOTES[w.quoteDeck[last]] === w.quote) [w.quoteDeck[0], w.quoteDeck[last]] = [w.quoteDeck[last], w.quoteDeck[0]];
+  }
+  w.quote = HERO_QUOTES[w.quoteDeck.pop()!];
+  w.quoteTimer = QUOTE_INTERVAL;
+}
+function flightCeiling(w: World) { return Math.min(w.ground, Math.max(220, w.ground - 320)); }
+function toggleFlight(w: World) {
+  w.flying = !w.flying;
+  w.vy = 0;
+  if (w.flying) w.flightTarget = clamp(Math.min(w.y, w.ground - 132), flightCeiling(w), w.ground);
+}
 // Original city themes cycle into new districts indefinitely, with seeded skylines.
 const cityThemes = [
   { name:'Neon Harbor', sky:'#060c24', horizon:'#254469', tower:'#132b46', light:'#35d4e6', style:'harbor' },
@@ -78,11 +231,13 @@ function resizeArena(w: World, width: number, height: number, ground: number) {
   for (const item of [...w.enemies, ...w.bolts, ...w.bombs, ...w.blasts, ...w.pickups, ...w.sparks]) move(item);
   for (const bolt of w.bolts) if (bolt.originX !== undefined) bolt.originX *= ratio;
   w.width = width; w.height = height; w.ground = ground;
+  w.flightTarget = clamp(w.flightTarget + dy, flightCeiling(w), w.ground);
+  if (w.flying) w.y = clamp(w.y, flightCeiling(w), w.ground);
 }
 function enterNextCity(w: World) {
   w.city++; w.gift = ''; w.muzzleFlash = 0;
   w.cityCleared=false;
-  w.x=54; w.y=w.ground; w.vy=0; w.face=1;
+  w.x=54; w.y=w.ground; w.vy=0; w.face=1; w.flying=false; w.flightTarget=w.ground;
   w.spawned=0; w.spawn=.7; w.delay=1.8;
   w.enemies=[]; w.bolts=[]; w.bombs=[]; w.blasts=[]; w.pickups=[]; w.sparks=[];
 }
@@ -132,7 +287,7 @@ function segmentHit(x0: number, y0: number, x1: number, y1: number, left: number
   }
   return enter;
 }
-const keyMap: Record<string, Control> = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'fire', KeyB: 'bomb', ShiftLeft: 'shield', ShiftRight: 'shield' };
+const keyMap: Record<string, Control> = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'descend', KeyS: 'descend', Space: 'fire', KeyB: 'bomb', ShiftLeft: 'shield', ShiftRight: 'shield' };
 function burst(w: World, x: number, y: number, color: string, n = 12) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, v = 35 + Math.random() * 150;
@@ -147,13 +302,23 @@ function spawn(w: World, dragon = false) {
   if (!dragon) w.spawned++;
 }
 function update(w: World, controls: Set<Control>, dt: number, sound: (kind: 'fire' | 'hit' | 'power' | 'breath' | 'fireball' | 'bomb' | 'applause') => void): Mode {
+  w.quoteTimer -= dt; if (w.quoteTimer <= 0) nextQuote(w);
   w.time += dt; w.inv = Math.max(0, w.inv - dt); w.cooldown -= dt; w.muzzleFlash = Math.max(0, w.muzzleFlash - dt); w.bombCooldown = Math.max(0, w.bombCooldown - dt);
   const movement = Number(controls.has('right')) - Number(controls.has('left'));
   if (movement) w.face = movement;
-  w.x = clamp(w.x + movement * 300 * dt, 32, w.width - 32);
-  if (controls.has('jump') && w.y >= w.ground) w.vy = -625;
-  w.vy += 1480 * dt; w.y = Math.min(w.ground, w.y + w.vy * dt);
-  if (w.y === w.ground) w.vy = 0;
+  w.x = clamp(w.x + movement * (w.flying ? 345 : 300) * dt, 32, w.width - 32);
+  if (w.flying) {
+    // Hover at the chosen altitude; W/Up and S/Down move the flight target.
+    const climb = Number(controls.has('descend')) - Number(controls.has('jump'));
+    w.flightTarget = clamp(w.flightTarget + climb * 235 * dt, flightCeiling(w), w.ground);
+    const change = clamp(w.flightTarget - w.y, -315 * dt, 315 * dt);
+    w.y = clamp(w.y + change, flightCeiling(w), w.ground);
+    w.vy = 0;
+  } else {
+    if (controls.has('jump') && w.y >= w.ground) w.vy = -625;
+    w.vy += 1480 * dt; w.y = Math.min(w.ground, w.y + w.vy * dt);
+    if (w.y === w.ground) w.vy = 0;
+  }
   // Unlimited protection whenever the player holds Shield. No charge meter.
   const shielding = controls.has('shield');
   // Space / Laser fires continuously, automatically using earned red balls first.
@@ -200,6 +365,10 @@ function update(w: World, controls: Set<Control>, dt: number, sound: (kind: 'fir
     const distance = Math.abs(dx);
     const speed = e.kind === 'dragon' ? 55 + d * 2 : e.kind === 'drone' ? 90 + d * 6 : 57 + d * 6;
     if (e.kind === 'dragon') {
+      if (!e.charging && e.breath <= 0) {
+        const altitude = w.flying ? clamp(w.y + 43, w.ground - 200, w.ground) : w.ground;
+        e.y += clamp(altitude - e.y, -60 * dt, 60 * dt);
+      }
       // The glowing reactor ejects collectible red energy cores during combat.
       // Only the dragon provides weapon upgrades; these are not damaging projectiles.
       if (e.x > 65 && e.x < w.width - 65) {
@@ -332,7 +501,7 @@ function update(w: World, controls: Set<Control>, dt: number, sound: (kind: 'fir
       w.cityCleared = true;
       w.delay = 3.2;
       w.health = Math.min(100, w.health + 20);
-      w.gift = awardCity(w);
+      w.gift = awardCity(w); nextQuote(w);
       sound('applause');
       w.bolts = w.bolts.filter(b => !b.hostile);
     } else {
@@ -386,7 +555,7 @@ function rect(ctx: CanvasRenderingContext2D, x: number, y: number, width: number
 function drawHero(ctx: CanvasRenderingContext2D, w: World, controls: Set<Control>) {
   ctx.save(); ctx.translate(w.x, w.y); ctx.scale(w.face, 1);
   if (w.inv > 0 && Math.floor(w.time * 18) % 2) ctx.globalAlpha = .45;
-  const walk = controls.has('left') || controls.has('right') ? Math.sin(w.time * 18) : 0;
+  const walk = !w.flying && (controls.has('left') || controls.has('right')) ? Math.sin(w.time * 18) : 0;
   const metal = ctx.createLinearGradient(-28, -100, 31, 0);
   metal.addColorStop(0, '#e4f4fc'); metal.addColorStop(.25, '#93b4c7'); metal.addColorStop(.52, '#33485b'); metal.addColorStop(.8, '#7696a9'); metal.addColorStop(1, '#263648');
   const crimson = ctx.createLinearGradient(-26, -108, 29, -20);
@@ -399,6 +568,25 @@ function drawHero(ctx: CanvasRenderingContext2D, w: World, controls: Set<Control
     ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = 10;
     rect(ctx, x, y, width, height, color, 1); ctx.restore();
   };
+  // Skywing hover drone: armored lift platform, wings, energy cells and twin jets.
+  if (w.flying) {
+    ctx.save();
+    for (const x of [-29, 29]) {
+      const length = 20 + Math.sin(w.time * 28 + x) * 5;
+      const jet = ctx.createLinearGradient(0, 11, 0, 11 + length);
+      jet.addColorStop(0, '#f3ffff'); jet.addColorStop(.28, '#6dfaff'); jet.addColorStop(1, '#36aaff00');
+      ctx.fillStyle = jet; ctx.shadowBlur = 15; ctx.shadowColor = '#50dbff';
+      ctx.beginPath(); ctx.moveTo(x - 9, 10); ctx.quadraticCurveTo(x - 7, 22, x, 11 + length); ctx.quadraticCurveTo(x + 7, 22, x + 9, 10); ctx.fill();
+    }
+    ctx.restore();
+    plate('#122d43', [[-52,1],[-44,-6],[-23,-5],[-17,0],[17,0],[23,-5],[44,-6],[52,1],[41,12],[-41,12]]);
+    plate(metal, [[-50,0],[-37,-4],[-24,-3],[-18,3],[18,3],[24,-3],[37,-4],[50,0],[38,7],[-38,7]]);
+    plate(crimson, [[-18,-1],[-8,-4],[8,-4],[18,-1],[14,8],[-14,8]]);
+    for (const x of [-29, 29]) {
+      rect(ctx,x-10,8,20,6,'#162738',2); light(x-7,10,14,3,'#59eafa');
+    }
+    light(-7,2,14,3,'#befff4');
+  }
   // Footwork: separate articulated greaves and reinforced boots.
   for (const [x, phase] of [[-12, walk], [11, -walk]]) {
     ctx.save(); ctx.translate(x, 0); ctx.translate(phase * 5, -Math.max(0, phase) * 5);
@@ -781,7 +969,8 @@ export default function RobotDefender({ onClose }: { onClose: () => void }) {
     if (document.fullscreenElement === gameWindow.current) void document.exitFullscreen().catch(() => {});
     onClose();
   }
-  const world = useRef(fresh());
+  const [initialWorld] = useState(fresh);
+  const world = useRef(initialWorld);
   const held = useRef(new Set<Control>());
   const [mode, setMode] = useState<Mode>('ready');
   const modeRef = useRef<Mode>('ready');
@@ -800,6 +989,8 @@ export default function RobotDefender({ onClose }: { onClose: () => void }) {
   function start() {
     const previous = world.current;
     const next = { ...fresh(), redLasers: modeRef.current === "ready" ? readBalance() : previous.redLasers };
+    // Continue the shuffled message sequence when restarting a mission.
+    next.quote = previous.quote; next.quoteDeck = [...previous.quoteDeck]; next.quoteTimer = previous.quoteTimer;
     resizeArena(next, previous.width, previous.height, previous.ground);
     world.current = next; setHud({ ...next }); changeMode('playing');
     if (!muteRef.current) { try { audio.current ??= new AudioContext(); void audio.current.resume().catch(() => {}); } catch { /* Audio unavailable. */ } }
@@ -914,6 +1105,11 @@ export default function RobotDefender({ onClose }: { onClose: () => void }) {
         if (!e.repeat && (modeRef.current === 'playing' || modeRef.current === 'paused')) changeMode(modeRef.current === 'playing' ? 'paused' : 'playing');
         return;
       }
+      if (modeRef.current === 'playing' && e.code === 'KeyF') {
+        e.preventDefault();
+        if (!e.repeat) { toggleFlight(world.current); setHud({ ...world.current }); }
+        return;
+      }
       if (modeRef.current === 'playing' && keyMap[e.code]) {
         e.preventDefault(); held.current.add(keyMap[e.code]);
         if (e.code === 'KeyB' && !e.repeat) world.current.bombRequested = true;
@@ -927,7 +1123,7 @@ export default function RobotDefender({ onClose }: { onClose: () => void }) {
     frame = requestAnimationFrame(tick);
     return () => { observer?.disconnect(); window.removeEventListener('resize', resize); cancelAnimationFrame(frame); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', pause); document.removeEventListener('visibilitychange', visibility); void audio.current?.close().catch(() => {}); audio.current = null; };
   }, []);
-  function control(e: PointerEvent<HTMLButtonElement>, name: Control) { e.preventDefault(); if (modeRef.current !== 'playing') return; e.currentTarget.setPointerCapture(e.pointerId); held.current.add(name); if (name === 'bomb') world.current.bombRequested = true; if (name === 'fire') world.current.fireRequested = true; }
+  function control(e: PointerEvent<HTMLButtonElement>, name: Control) { if (name === 'flight') return; e.preventDefault(); if (modeRef.current !== 'playing') return; e.currentTarget.setPointerCapture(e.pointerId); held.current.add(name); if (name === 'bomb') world.current.bombRequested = true; if (name === 'fire') world.current.fireRequested = true; }
   return createPortal(
     <div ref={gameWindow} role="dialog" aria-modal="true" aria-label="GRK Robot Defender" className="fixed inset-0 z-[10000] h-dvh w-screen overflow-hidden bg-[#050b18] text-white">
       <canvas ref={canvas} width={W} height={H} className="absolute inset-0 block h-full w-full" aria-label="Endless city adventure with armored Aegis Ranger, robots and fire dragons"/>
@@ -952,24 +1148,27 @@ export default function RobotDefender({ onClose }: { onClose: () => void }) {
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 text-[10px] sm:text-xs">
           <p className={hud.cityCleared ? 'font-semibold text-emerald-300' : 'text-slate-400'}>{hud.cityCleared && hud.delay > 0 ? 'City cleared!' : hud.cityCleared ? 'Exit open — walk right → ' + cityName(hud.city+1) : 'Defeat the robots and dragon to unlock the exit'}</p>
-          <span role="status" className="text-amber-200">{fullscreenNotice || (hud.cityCleared ? '+20 red laser balls · Gift — '+hud.gift : 'Red bonus balls fire automatically')}</span>
+          <span role="status" className="text-amber-200">{fullscreenNotice || (hud.cityCleared ? '+20 red laser balls · Gift — '+hud.gift : 'Red bonus balls fire automatically · F: fly / land')}</span>
         </div>
       </div>
           {mode !== 'playing' && <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[#050d20]/65 px-3 text-center sm:gap-3">
             <p className="text-xs font-bold tracking-[.2em] text-cyan-300">{mode === 'paused' ? 'GAME PAUSED' : mode === 'lost' ? 'MISSION ENDED' : 'DEFEND THE CITY'}</p>
             <h3 className="text-xl font-black sm:text-4xl [@media(max-height:450px)]:text-xl">{mode === 'ready' ? 'Robot Defender' : mode === 'lost' ? 'Try again!' : 'Take a break'}</h3>
-            <p className="max-w-md text-xs text-slate-300 sm:text-base">{mode === 'ready' ? 'Pilot Aegis Ranger’s powered armor and heavy energy cannon. Launch laser balls and bombs to defend endless cities.' : mode === 'paused' ? 'Your progress is safe.' : 'Final score: ' + hud.score}</p>
+            <p className="max-w-md text-xs text-slate-300 sm:text-base">{mode === 'ready' ? 'Pilot Aegis Ranger’s powered armor, heavy cannon and Skywing hover drone. Press F to take flight and fight airborne enemies.' : mode === 'paused' ? 'Your progress is safe.' : 'Final score: ' + hud.score}</p>
             <button type="button" onClick={mode === 'paused' ? () => changeMode('playing') : start} className="rounded-lg bg-cyan-300 px-6 py-2 font-black text-[#071425] shadow-lg hover:bg-white">{mode === 'ready' ? 'Start mission' : mode === 'paused' ? 'Resume' : 'Play again'}</button>
           </div>}
       <div ref={footer} className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#050b18]/95 to-transparent p-2 sm:p-3">
-        <div className="grid shrink-0 grid-cols-3 gap-1 select-none sm:grid-cols-6 sm:gap-2">
-          {([{ name: 'left', label: 'Left', Icon: ArrowLeft }, { name: 'right', label: 'Right', Icon: ArrowRight }, { name: 'jump', label: 'Jump', Icon: ArrowUp }, { name: 'shield', label: 'Shield', Icon: Shield }, { name: 'fire', label: 'Laser balls', Icon: Crosshair }, { name: 'bomb', label: 'Bomb', Icon: Bomb }] as const).map(({ name, label, Icon }) =>
-            <button key={name} type="button" aria-label={label} onPointerDown={e => control(e, name)} onPointerUp={() => held.current.delete(name)} onPointerCancel={() => held.current.delete(name)} onLostPointerCapture={() => held.current.delete(name)} className={'flex min-h-10 touch-none flex-wrap items-center justify-center gap-1 rounded-lg border p-1 text-xs font-bold active:scale-95 sm:min-h-11 sm:p-2 sm:text-sm ' + (name === 'fire' ? 'border-cyan-300 bg-cyan-300 text-slate-950' : name === 'bomb' ? 'border-amber-400 bg-amber-300 text-slate-950' : 'border-white/15 bg-[#172b45] text-white')}>
+        <div className="mx-auto mb-1 flex min-h-[44px] max-w-3xl items-center justify-center rounded-lg border border-amber-300/30 bg-[#071225]/90 px-3 py-1 text-center text-xs font-semibold text-amber-100 sm:min-h-9 sm:text-sm">
+          “{hud.quote}”
+        </div>
+        <div className="grid shrink-0 grid-cols-4 gap-1 select-none sm:grid-cols-8 sm:gap-2">
+          {([{ name: 'left', label: 'Left', Icon: ArrowLeft }, { name: 'right', label: 'Right', Icon: ArrowRight }, { name: 'jump', label: hud.flying ? 'Ascend' : 'Jump', Icon: ArrowUp }, { name: 'descend', label: 'Descend', Icon: ArrowDown }, { name: 'flight', label: hud.flying ? 'Land' : 'Fly', Icon: Rocket }, { name: 'shield', label: 'Shield', Icon: Shield }, { name: 'fire', label: 'Laser balls', Icon: Crosshair }, { name: 'bomb', label: 'Bomb', Icon: Bomb }] as const).map(({ name, label, Icon }) =>
+            <button key={name} type="button" aria-label={label} aria-pressed={name === 'flight' ? hud.flying : undefined} disabled={name === 'descend' && !hud.flying} onClick={name === 'flight' ? () => { if (modeRef.current === 'playing') { toggleFlight(world.current); setHud({ ...world.current }); } } : undefined} onPointerDown={e => control(e, name)} onPointerUp={() => held.current.delete(name)} onPointerCancel={() => held.current.delete(name)} onLostPointerCapture={() => held.current.delete(name)} className={'flex min-h-10 touch-none flex-wrap items-center justify-center gap-1 rounded-lg border p-1 text-xs font-bold active:scale-95 disabled:opacity-40 sm:min-h-11 sm:p-2 sm:text-sm ' + (name === 'fire' ? 'border-cyan-300 bg-cyan-300 text-slate-950' : name === 'bomb' ? 'border-amber-400 bg-amber-300 text-slate-950' : name === 'flight' ? (hud.flying ? 'border-violet-300 bg-violet-300 text-slate-950' : 'border-violet-400 bg-[#30264e] text-violet-200') : 'border-white/15 bg-[#172b45] text-white')}>
               <Icon size={20}/>{name === 'bomb' ? 'Bomb ∞' : name === 'shield' ? 'Shield ∞' : label}
               {name === 'bomb' && <span className="text-[10px] font-semibold">{hud.bombCooldown > 0 ? hud.bombCooldown.toFixed(1) + 's' : 'Ready'}</span>}
             </button>)}
         </div>
-        <p className="shrink-0 text-center text-[10px] text-slate-400 sm:text-xs [@media(max-height:500px)]:hidden">A/D or ←/→ move · W / ↑ jump · Space laser balls · B throw bomb · Hold Shift for unlimited shield · P pause · Blaster: {weaponNames[hud.weapon - 1]} · Collect the dragon's red orbs to upgrade your gun</p>
+        <p className="shrink-0 text-center text-[10px] text-slate-400 sm:text-xs [@media(max-height:500px)]:hidden">A/D or ←/→ move · F fly/land · W/↑ jump or ascend · S/↓ descend · Space laser balls · B bomb · Shift shield · P pause · Blaster: {weaponNames[hud.weapon - 1]} · Collect the dragon's red orbs to upgrade your gun</p>
       </div>
     </div>,
     document.body
