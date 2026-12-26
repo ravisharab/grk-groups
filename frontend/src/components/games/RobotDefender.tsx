@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUp, Bomb, Crosshair, Pause, Play, Shield, Volume2, VolumeX, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ArrowLeft, ArrowRight, ArrowUp, Bomb, Crosshair, Maximize, Minimize, Pause, Play, Shield, Volume2, VolumeX, X } from 'lucide-react';
 
 const W = 960, H = 540, GROUND = 430;
 type Control = 'left' | 'right' | 'jump' | 'fire' | 'shield' | 'bomb';
 type Mode = 'ready' | 'playing' | 'paused' | 'lost';
 type Enemy = { x: number; y: number; hp: number; max: number; kind: 'walker' | 'drone' | 'dragon'; fire: number; phase: number; breath: number; aim: number; facing: number; charging: boolean; orbTimer: number; fireballTimer: number };
-type Bolt = { x: number; y: number; vx: number; vy: number; hostile: boolean; power: number; tier?: number; fireball?: boolean; redLaser?: boolean };
+type Bolt = { x: number; y: number; vx: number; vy: number; hostile: boolean; power: number; tier?: number; fireball?: boolean; redLaser?: boolean; originX?: number };
 type EnergyBomb = { x: number; y: number; vx: number; vy: number; fuse: number };
 type Blast = { x: number; y: number; life: number };
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; color: string };
@@ -20,15 +21,17 @@ function readBalance() {
   } catch { return 0; }
 }
 type World = {
+  width: number; height: number; ground: number;
   redLasers: number; fireRequested: boolean; gift: string;
   x: number; y: number; vy: number; face: number; health: number; city: number; cityCleared: boolean;
-  inv: number; cooldown: number; score: number; killed: number; spawned: number; dragons: number;
+  inv: number; cooldown: number; muzzleFlash: number; lastRedShot: boolean; score: number; killed: number; spawned: number; dragons: number;
   spawn: number; delay: number; time: number; weapon: number; bombCooldown: number; bombRequested: boolean; bombs: EnergyBomb[]; blasts: Blast[]; enemies: Enemy[]; bolts: Bolt[]; sparks: Particle[]; pickups: Pickup[];
 };
 const fresh = (): World => ({
+  width: W, height: H, ground: GROUND,
   redLasers: 0, fireRequested: false, gift: "",
   x: 175, y: GROUND, vy: 0, face: 1, health: 100, city: 0, cityCleared: false,
-  inv: 0, cooldown: 0, score: 0, killed: 0, spawned: 0, dragons: 0, spawn: 1, delay: 0, time: 0,
+  inv: 0, cooldown: 0, muzzleFlash: 0, lastRedShot: false, score: 0, killed: 0, spawned: 0, dragons: 0, spawn: 1, delay: 0, time: 0,
   weapon: 1, bombCooldown: 0, bombRequested: false, bombs: [], blasts: [], enemies: [], bolts: [], sparks: [], pickups: [],
 });
 // Original city themes cycle into new districts indefinitely, with seeded skylines.
@@ -59,10 +62,27 @@ const cityName = (index: number) => {
   const district = Math.floor(index / cityThemes.length);
   return district === 0 ? theme.name : theme.name + ' · District ' + (district + 1);
 };
+// Use the actual viewport aspect ratio: expand the logical arena, not the sprites.
+function arenaGeometry(cssWidth: number, cssHeight: number, footerHeight: number) {
+  const scale = Math.min(cssHeight / H, cssWidth / 760);
+  const width = cssWidth / scale, height = cssHeight / scale;
+  const ground = height - Math.max(110, (footerHeight + 16) / scale);
+  return { width, height, ground };
+}
+function resizeArena(w: World, width: number, height: number, ground: number) {
+  const ratio = width / w.width, dy = ground - w.ground;
+  if (ratio === 1 && dy === 0 && height === w.height) return;
+  const move = (item: { x: number; y: number }) => { item.x *= ratio; item.y += dy; };
+  move(w);
+  w.x = clamp(w.x, 32, width - 32);
+  for (const item of [...w.enemies, ...w.bolts, ...w.bombs, ...w.blasts, ...w.pickups, ...w.sparks]) move(item);
+  for (const bolt of w.bolts) if (bolt.originX !== undefined) bolt.originX *= ratio;
+  w.width = width; w.height = height; w.ground = ground;
+}
 function enterNextCity(w: World) {
-  w.city++; w.gift = '';
+  w.city++; w.gift = ''; w.muzzleFlash = 0;
   w.cityCleared=false;
-  w.x=54; w.y=GROUND; w.vy=0; w.face=1;
+  w.x=54; w.y=w.ground; w.vy=0; w.face=1;
   w.spawned=0; w.spawn=.7; w.delay=1.8;
   w.enemies=[]; w.bolts=[]; w.bombs=[]; w.blasts=[]; w.pickups=[]; w.sparks=[];
 }
@@ -88,6 +108,8 @@ const difficulty = (w: World) => Math.min(12, w.dragons + 1);
 const size = (e: Enemy) => e.kind === 'dragon' ? [190, 165] : e.kind === 'drone' ? [54, 35] : [43, 65];
 const BOMB_COOLDOWN = 2.4, BLAST_RADIUS = 135, BLAST_DURATION = .45;
 const FIRE_RANGE = 390, FIRE_SPREAD = .30, FIRE_DURATION = 1.9;
+const CANNON_Y = -54;
+const cannonMuzzle = (tier: number) => 80 + (tier - 1) * 4;
 const shotInterval = (tier: number) => Math.max(.105, .25 - tier * .025);
 const shotCount = (tier: number) => tier >= 5 ? 3 : tier >= 4 ? 2 : 1;
 const dragonHealth = (tier: number, d: number) => Math.max(160, Math.ceil(12 * tier * shotCount(tier) / shotInterval(tier) + 30 * d));
@@ -99,6 +121,17 @@ function inDragonFlame(e: Enemy, x: number, y: number) {
   return forward >= -10 && forward <= FIRE_RANGE + 12 && across <= 15 + Math.max(0, forward) * FIRE_SPREAD;
 }
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
+// Return the first point where a projectile segment enters an expanded target box.
+function segmentHit(x0: number, y0: number, x1: number, y1: number, left: number, top: number, right: number, bottom: number) {
+  let enter = 0, exit = 1;
+  for (const [start, delta, min, max] of [[x0, x1 - x0, left, right], [y0, y1 - y0, top, bottom]]) {
+    if (Math.abs(delta) < 1e-8) { if (start < min || start > max) return null; continue; }
+    const a = (min - start) / delta, b = (max - start) / delta;
+    enter = Math.max(enter, Math.min(a, b)); exit = Math.min(exit, Math.max(a, b));
+    if (enter > exit) return null;
+  }
+  return enter;
+}
 const keyMap: Record<string, Control> = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'fire', KeyB: 'bomb', ShiftLeft: 'shield', ShiftRight: 'shield' };
 function burst(w: World, x: number, y: number, color: string, n = 12) {
   for (let i = 0; i < n; i++) {
@@ -110,17 +143,17 @@ function spawn(w: World, dragon = false) {
   const d = difficulty(w);
   const kind = dragon ? 'dragon' : w.spawned % 4 === 2 ? 'drone' : 'walker';
   const hp = dragon ? dragonHealth(w.weapon, d) : kind === 'drone' ? 2 + Math.floor(d / 4) : 2 + Math.floor(d / 3);
-  w.enemies.push({ x: w.x > W * .62 ? -100 : W + 100, y: kind === 'drone' ? 285 : GROUND, hp, max: hp, kind, phase: Math.random() * 6, fire: dragon ? 3.8 : 1.3 + Math.random() * 1.2, breath: 0, aim: 0, facing: w.x > W * .62 ? 1 : -1, charging: false, orbTimer: 2.5, fireballTimer: 1.2 });
+  w.enemies.push({ x: w.x > w.width * .62 ? -100 : w.width + 100, y: kind === 'drone' ? w.ground - 145 : w.ground, hp, max: hp, kind, phase: Math.random() * 6, fire: dragon ? 3.8 : 1.3 + Math.random() * 1.2, breath: 0, aim: 0, facing: w.x > w.width * .62 ? 1 : -1, charging: false, orbTimer: 2.5, fireballTimer: 1.2 });
   if (!dragon) w.spawned++;
 }
 function update(w: World, controls: Set<Control>, dt: number, sound: (kind: 'fire' | 'hit' | 'power' | 'breath' | 'fireball' | 'bomb' | 'applause') => void): Mode {
-  w.time += dt; w.inv = Math.max(0, w.inv - dt); w.cooldown -= dt; w.bombCooldown = Math.max(0, w.bombCooldown - dt);
+  w.time += dt; w.inv = Math.max(0, w.inv - dt); w.cooldown -= dt; w.muzzleFlash = Math.max(0, w.muzzleFlash - dt); w.bombCooldown = Math.max(0, w.bombCooldown - dt);
   const movement = Number(controls.has('right')) - Number(controls.has('left'));
   if (movement) w.face = movement;
-  w.x = clamp(w.x + movement * 300 * dt, 32, W - 32);
-  if (controls.has('jump') && w.y >= GROUND) w.vy = -625;
-  w.vy += 1480 * dt; w.y = Math.min(GROUND, w.y + w.vy * dt);
-  if (w.y === GROUND) w.vy = 0;
+  w.x = clamp(w.x + movement * 300 * dt, 32, w.width - 32);
+  if (controls.has('jump') && w.y >= w.ground) w.vy = -625;
+  w.vy += 1480 * dt; w.y = Math.min(w.ground, w.y + w.vy * dt);
+  if (w.y === w.ground) w.vy = 0;
   // Unlimited protection whenever the player holds Shield. No charge meter.
   const shielding = controls.has('shield');
   // Space / Laser fires continuously, automatically using earned red balls first.
@@ -128,7 +161,8 @@ function update(w: World, controls: Set<Control>, dt: number, sound: (kind: 'fir
   if ((controls.has('fire') || w.fireRequested) && w.cooldown <= 0 && !w.cityCleared && w.delay <= 0) {
     w.cooldown = shotInterval(w.weapon);
     const redLaser = w.redLasers > 0;
-    const shot: Bolt = { x: w.x + w.face * 39, y: w.y - 54, vx: w.face * 820, vy: 0, hostile: false, power: redLaser ? w.weapon * 4 : w.weapon, tier: w.weapon, redLaser };
+    w.muzzleFlash = .075; w.lastRedShot = redLaser;
+    const shot: Bolt = { x: w.x + w.face * cannonMuzzle(w.weapon), y: w.y + CANNON_Y, originX: w.x + w.face * 22, vx: w.face * 820, vy: 0, hostile: false, power: redLaser ? w.weapon * 4 : w.weapon, tier: w.weapon, redLaser };
     w.bolts.push(shot);
     if (redLaser) {
       changeBalance(w, -1);
@@ -168,12 +202,12 @@ function update(w: World, controls: Set<Control>, dt: number, sound: (kind: 'fir
     if (e.kind === 'dragon') {
       // The glowing reactor ejects collectible red energy cores during combat.
       // Only the dragon provides weapon upgrades; these are not damaging projectiles.
-      if (e.x > 65 && e.x < W - 65) {
+      if (e.x > 65 && e.x < w.width - 65) {
         e.orbTimer -= dt;
         if (e.orbTimer <= 0) {
           const direction = w.x < e.x ? -1 : 1;
           const x = e.x + direction * 18, y = e.y - 62;
-          const target = clamp(w.x, 35, W - 35);
+          const target = clamp(w.x, 35, w.width - 35);
           w.pickups.push({ x, y, type: 'power', life: 20, vx: clamp((target - x) * 1.4, -310, 310), vy: -125 });
           burst(w, x, y, '#ff304f', 12);
           e.orbTimer = 5;
@@ -217,7 +251,7 @@ function update(w: World, controls: Set<Control>, dt: number, sound: (kind: 'fir
       }
     } else {
       if (distance > (e.kind === 'drone' ? 210 : 90)) e.x += Math.sign(dx) * speed * dt;
-      if (e.kind === 'drone') e.y = 274 + Math.sin(w.time * 2.4 + e.phase) * 35;
+      if (e.kind === 'drone') e.y = w.ground - 156 + Math.sin(w.time * 2.4 + e.phase) * 35;
       e.fire -= dt;
       if (e.fire <= 0 && distance < 780) {
         e.fire = 2.1 + Math.random() * .6;
@@ -229,36 +263,45 @@ function update(w: World, controls: Set<Control>, dt: number, sound: (kind: 'fir
     if (distance < ew / 2 + 22 && w.y > e.y - eh && w.y - 78 < e.y) hurt(12, w.x, w.y - 40);
   }
   for (const b of w.bolts) {
+    const startX = b.originX ?? b.x, startY = b.y;
+    b.originX = undefined;
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.hostile) {
       const radius = b.fireball ? 17 : 0;
       if (Math.abs(b.x - w.x) < (shielding ? 48 : 23) + radius && b.y < w.y + 2 + radius && b.y > w.y - (shielding ? 100 : 83) - radius) {
         hurt(b.power, b.x, b.y); b.power = 0;
         if (b.fireball) burst(w, b.x, b.y, '#ff9a32', 20);
-      } else if (b.fireball && b.y >= GROUND) {
-        burst(w, b.x, GROUND, '#ff9a32', 16);
+      } else if (b.fireball && b.y >= w.ground) {
+        burst(w, b.x, w.ground, '#ff9a32', 16);
         b.power = 0;
       }
     } else {
+      // Trace from the cannon grip on the first frame so enemies inside the long
+      // barrel's reach cannot be skipped. Subsequent frames trace normal flight.
+      const radius = b.redLaser ? 15 : 8;
+      let target: Enemy | undefined, first = Infinity;
       for (const e of w.enemies) {
+        if (e.hp <= 0) continue;
         const [ew, eh] = size(e);
-        const radius = b.redLaser ? 15 : 8;
-        if (e.hp > 0 && Math.abs(b.x - e.x) < ew / 2 + radius && b.y > e.y - eh - radius && b.y < e.y + radius) {
-          e.hp -= b.power; b.power = 0; burst(w, b.x, b.y, b.redLaser ? '#ff3050' : '#38bdf8', b.redLaser ? 16 : 6); break;
-        }
+        const hit = segmentHit(startX, startY, b.x, b.y, e.x - ew / 2 - radius, e.y - eh - radius, e.x + ew / 2 + radius, e.y + radius);
+        if (hit !== null && hit < first) { target = e; first = hit; }
+      }
+      if (target) {
+        target.hp -= b.power; b.power = 0;
+        burst(w, startX + (b.x - startX) * first, startY + (b.y - startY) * first, b.redLaser ? '#ff3050' : '#38bdf8', b.redLaser ? 16 : 6);
       }
     }
   }
   for (const bomb of w.bombs) {
     bomb.x += bomb.vx * dt; bomb.y += bomb.vy * dt;
     bomb.vy += 560 * dt; bomb.fuse -= dt;
-    if (bomb.x < 12 || bomb.x > W - 12) { bomb.x = clamp(bomb.x,12,W-12); bomb.fuse = 0; }
+    if (bomb.x < 12 || bomb.x > w.width - 12) { bomb.x = clamp(bomb.x,12,w.width-12); bomb.fuse = 0; }
     const impact = w.enemies.some(e => {
       const [ew,eh] = size(e);
       return e.hp > 0 && Math.abs(e.x-bomb.x)<ew/2+12 && bomb.y>e.y-eh-12 && bomb.y<e.y+12;
     });
-    if (bomb.fuse <= 0 || bomb.y >= GROUND - 8 || impact) {
-      bomb.fuse = 0; bomb.y = Math.min(bomb.y,GROUND-8);
+    if (bomb.fuse <= 0 || bomb.y >= w.ground - 8 || impact) {
+      bomb.fuse = 0; bomb.y = Math.min(bomb.y,w.ground-8);
       w.blasts.push({ x: bomb.x, y: bomb.y, life: BLAST_DURATION });
       burst(w,bomb.x,bomb.y,'#fbbf24',38);
       burst(w,bomb.x,bomb.y,'#67e8f9',25);
@@ -278,7 +321,7 @@ function update(w: World, controls: Set<Control>, dt: number, sound: (kind: 'fir
   w.bombs = w.bombs.filter(b => b.fuse>0);
   for (const blast of w.blasts) blast.life -= dt;
   w.blasts = w.blasts.filter(b => b.life>0);
-  w.bolts = w.bolts.filter(b => b.power > 0 && b.x > -70 && b.x < W + 70 && b.y > 0 && b.y < H);
+  w.bolts = w.bolts.filter(b => b.power > 0 && b.x > -70 && b.x < w.width + 70 && b.y > 0 && b.y < w.height);
   w.enemies = w.enemies.filter(e => {
     if (e.hp > 0) return true;
     const dragon = e.kind === 'dragon';
@@ -298,7 +341,7 @@ function update(w: World, controls: Set<Control>, dt: number, sound: (kind: 'fir
     }
     burst(w, e.x, e.y - 30, dragon ? '#fb923c' : '#fbbf24', dragon ? 60 : 18); sound('hit');
     const drop = (type: Pickup['type'], offset = 0) => {
-      w.pickups.push({ x: clamp(e.x + offset, 30, W - 30), y: Math.min(GROUND - 18, e.y - 25), type, life: 20 });
+      w.pickups.push({ x: clamp(e.x + offset, 30, w.width - 30), y: Math.min(w.ground - 18, e.y - 25), type, life: 20 });
     };
     if (dragon) drop('power', -18);
     if (dragon || w.killed % 4 === 0) drop('health', 26);
@@ -309,14 +352,14 @@ function update(w: World, controls: Set<Control>, dt: number, sound: (kind: 'fir
     p.life -= dt;
     if (p.life <= 0) return false;
     if (p.vx !== undefined && p.vy !== undefined) {
-      p.x = clamp(p.x + p.vx * dt, 30, W - 30);
+      p.x = clamp(p.x + p.vx * dt, 30, w.width - 30);
       p.vy += 530 * dt;
-      p.y = Math.min(GROUND - 19, p.y + p.vy * dt);
-      if (p.y >= GROUND - 19) {
+      p.y = Math.min(w.ground - 19, p.y + p.vy * dt);
+      if (p.y >= w.ground - 19) {
         p.vy = 0;
         p.vx *= Math.pow(.035, dt);
       }
-    } else p.y = Math.min(GROUND - 19, p.y + 140 * dt);
+    } else p.y = Math.min(w.ground - 19, p.y + 140 * dt);
     if (Math.abs(p.x - w.x) < 35 && Math.abs(p.y - (w.y - 30)) < 47) {
       if (p.type === 'health') w.health = Math.min(100, w.health + 30);
       else if (w.weapon < weaponNames.length) w.weapon++;
@@ -329,7 +372,7 @@ function update(w: World, controls: Set<Control>, dt: number, sound: (kind: 'fir
   for (const p of w.sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt; p.life -= dt; }
   w.sparks = w.sparks.filter(p => p.life > 0);
   if (w.health <= 0) return 'lost';
-  if (w.cityCleared && w.delay <= 0 && movement > 0 && w.x >= W - 33) {
+  if (w.cityCleared && w.delay <= 0 && movement > 0 && w.x >= w.width - 33) {
     enterNextCity(w);
     sound('power');
   }
@@ -337,6 +380,82 @@ function update(w: World, controls: Set<Control>, dt: number, sound: (kind: 'fir
 }
 function rect(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, color: string, radius = 0) {
   ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, width, height, radius); ctx.fill();
+}
+// Aegis Ranger: an original crimson-and-graphite powered armor design, rendered
+// directly on the game canvas with articulated metal plates and a heavy cannon.
+function drawHero(ctx: CanvasRenderingContext2D, w: World, controls: Set<Control>) {
+  ctx.save(); ctx.translate(w.x, w.y); ctx.scale(w.face, 1);
+  if (w.inv > 0 && Math.floor(w.time * 18) % 2) ctx.globalAlpha = .45;
+  const walk = controls.has('left') || controls.has('right') ? Math.sin(w.time * 18) : 0;
+  const metal = ctx.createLinearGradient(-28, -100, 31, 0);
+  metal.addColorStop(0, '#e4f4fc'); metal.addColorStop(.25, '#93b4c7'); metal.addColorStop(.52, '#33485b'); metal.addColorStop(.8, '#7696a9'); metal.addColorStop(1, '#263648');
+  const crimson = ctx.createLinearGradient(-26, -108, 29, -20);
+  crimson.addColorStop(0, '#ffe0d9'); crimson.addColorStop(.16, '#ff5364'); crimson.addColorStop(.44, '#cd1837'); crimson.addColorStop(.7, '#89142b'); crimson.addColorStop(1, '#4e1021');
+  const plate = (color: string | CanvasGradient, points: number[][]) => {
+    ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
+    ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = '#091725'; ctx.lineWidth = 1.3; ctx.lineJoin = 'round'; ctx.stroke();
+  };
+  const light = (x: number, y: number, width: number, height: number, color = '#86f9ed') => {
+    ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = 10;
+    rect(ctx, x, y, width, height, color, 1); ctx.restore();
+  };
+  // Footwork: separate articulated greaves and reinforced boots.
+  for (const [x, phase] of [[-12, walk], [11, -walk]]) {
+    ctx.save(); ctx.translate(x, 0); ctx.translate(phase * 5, -Math.max(0, phase) * 5);
+    plate('#172c40', [[-8,-39],[8,-39],[9,-19],[-9,-19]]);
+    plate(metal, [[-9,-19],[-5,-29],[8,-28],[10,-15],[7,-6],[-10,-6]]);
+    plate(crimson, [[-7,-16],[7,-18],[6,-7],[-7,-7]]);
+    light(-4,-14,7,2);
+    plate('#142235', [[-10,-8],[8,-8],[15,-3],[15,0],[-12,0]]);
+    ctx.restore();
+  }
+  // Armored backpack, waist, tapered chest and a distinctive three-stripe badge.
+  plate('#14283a', [[-31,-75],[-19,-82],[-12,-40],[-29,-35],[-34,-48]]);
+  light(-31,-68,3,16,'#63d9ff');
+  plate(metal, [[-20,-40],[17,-40],[22,-31],[10,-26],[-12,-26],[-22,-31]]);
+  plate(crimson, [[-22,-76],[-11,-82],[13,-82],[26,-68],[20,-45],[12,-38],[-12,-38],[-20,-47]]);
+  plate(crimson, [[-19,-74],[-8,-78],[0,-64],[14,-78],[23,-69],[15,-56],[-10,-56]]);
+  plate(metal, [[-15,-74],[-8,-76],[-3,-67],[-9,-68]]);
+  plate(metal, [[14,-76],[19,-71],[11,-67],[8,-67]]);
+  plate('#182d41', [[-13,-55],[17,-55],[12,-42],[-10,-42]]);
+  for (let i = 0; i < 3; i++) light(-9 + i * 7,-51,4,7);
+  // Helmet: angular silver shell, single luminous blue visor, no exposed face.
+  plate('#1e364c', [[-13,-78],[-20,-88],[-20,-100],[-12,-108],[10,-108],[22,-97],[19,-83],[11,-76],[-8,-76]]);
+  plate(crimson, [[-18,-98],[-11,-106],[10,-106],[19,-97],[13,-92],[-12,-92]]);
+  plate(crimson, [[-18,-94],[-13,-96],[15,-96],[20,-91],[17,-83],[7,-78],[-9,-79],[-15,-85]]);
+  plate('#071725', [[-15,-94],[17,-94],[17,-87],[-11,-86]]);
+  light(-12,-92,28,4,'#8efcff');
+  light(-18,-100,4,7,'#b1fff1');
+  // Rear arm / armored shoulder and the forward arm supporting the cannon.
+  plate(crimson, [[-29,-72],[-22,-78],[-11,-72],[-14,-52],[-26,-48],[-33,-58]]);
+  plate(crimson, [[-28,-53],[-18,-56],[-12,-41],[-19,-34],[-28,-40]]);
+  plate(crimson, [[12,-74],[24,-77],[35,-68],[32,-58],[20,-56],[10,-63]]);
+  plate(metal, [[16,-59],[33,-60],[42,-49],[31,-41],[17,-47]]);
+  // Oversized energy cannon: reinforced receiver, heat vents, power cells,
+  // rails and a heavy muzzle. Its barrel grows as weapon upgrades are collected.
+  const muzzle = cannonMuzzle(w.weapon);
+  const energy = w.muzzleFlash > 0 && w.lastRedShot ? '#ff3050' : w.weapon >= 3 ? '#dd8cff' : '#66efff';
+  const gun = ctx.createLinearGradient(0,-75,0,-34);
+  gun.addColorStop(0,'#b6cad7'); gun.addColorStop(.25,'#52697e'); gun.addColorStop(.5,'#263b51'); gun.addColorStop(.8,'#18283b'); gun.addColorStop(1,'#678398');
+  plate('#102033', [[19,-62],[14,-53],[19,-41],[35,-41],[38,-62]]);
+  plate(gun, [[23,-73],[47,-73],[56,-67],[muzzle-14,-67],[muzzle-7,-62],[muzzle-7,-46],[muzzle-15,-40],[40,-40],[32,-45],[23,-46]]);
+  plate('#152b40', [[30,-68],[47,-68],[54,-62],[54,-48],[33,-48],[28,-54]]);
+  light(34,-63,14,7,energy); light(34,-53,14,2,energy);
+  for (let x = 57; x < muzzle - 17; x += 6) rect(ctx,x,-63,3,18,'#0a1d30',1);
+  rect(ctx,49,-73,muzzle-55,4,'#a3bdcc',1);
+  rect(ctx,53,-43,muzzle-59,3,'#456277',1);
+  plate(gun, [[muzzle-15,-68],[muzzle,-64],[muzzle,-44],[muzzle-15,-40],[muzzle-19,-48],[muzzle-19,-61]]);
+  rect(ctx,muzzle-5,CANNON_Y-8,5,16,'#081827',1);
+  light(muzzle-4,CANNON_Y-6,4,12,energy);
+  if (w.weapon >= 4) light(muzzle-7,CANNON_Y-17,6,5,energy);
+  if (w.weapon >= 5) light(muzzle-7,CANNON_Y+12,6,5,energy);
+  if (w.muzzleFlash > 0) {
+    ctx.save(); ctx.globalAlpha *= Math.min(1, w.muzzleFlash / .035); ctx.shadowColor = energy; ctx.shadowBlur = 21;
+    ctx.fillStyle = energy; ctx.beginPath(); ctx.moveTo(muzzle-3,CANNON_Y-7); ctx.lineTo(muzzle+12,CANNON_Y-13);
+    ctx.lineTo(muzzle+25,CANNON_Y); ctx.lineTo(muzzle+12,CANNON_Y+13); ctx.lineTo(muzzle-3,CANNON_Y+7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(muzzle+6,CANNON_Y,8,4,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+  }
+  ctx.restore();
 }
 function drawDragon(ctx: CanvasRenderingContext2D, e: Enemy, w: World) {
   ctx.save();
@@ -454,84 +573,74 @@ function draw(ctx: CanvasRenderingContext2D, w: World, controls: Set<Control>) {
     const n=Math.sin((w.city+1)*78.233 + i*127.1)*43758.5453;
     return n-Math.floor(n);
   };
-  const sky=ctx.createLinearGradient(0,0,0,H);
+  const sky=ctx.createLinearGradient(0,0,0,w.height);
   sky.addColorStop(0,theme.sky);sky.addColorStop(.77,theme.horizon);sky.addColorStop(1,'#081121');
-  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w.width,w.height);
   // Ambient stars, sun/moon, and themed distant landscapes.
   ctx.fillStyle='#dceeff';
-  for(let i=0;i<65;i++){
-    const x=seeded(i)*W,y=seeded(i+90)*245;
+  for(let i=0;i<Math.ceil(65*w.width/960);i++){
+    const x=seeded(i)*w.width,y=seeded(i+90)*245;
     ctx.globalAlpha=.13+seeded(i+200)*.4;ctx.fillRect(x,y,1+(i%3===0?1:0),2);
   }
   ctx.globalAlpha=1;
   ctx.shadowColor=theme.light;ctx.shadowBlur=22;ctx.fillStyle=theme.light;
-  ctx.beginPath();ctx.arc(730+seeded(220)*110,80+seeded(222)*45,37+seeded(224)*20,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  ctx.beginPath();ctx.arc(w.width*(.76+seeded(220)*.115),80+seeded(222)*45,37+seeded(224)*20,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
   if(theme.style==='mountain' || theme.style==='desert'){
-    for(let i=0;i<6;i++){
+    for(let i=0;i<Math.ceil(w.width/200)+2;i++){
       const x=i*200-50,h=110+seeded(i+300)*160;
-      ctx.fillStyle=theme.tower;ctx.globalAlpha=.55;ctx.beginPath();ctx.moveTo(x-100,GROUND);ctx.lineTo(x+65,GROUND-h);ctx.lineTo(x+200,GROUND);ctx.closePath();ctx.fill();
-      if(theme.style==='mountain'){ctx.fillStyle='#d0e8f4';ctx.beginPath();ctx.moveTo(x+20,GROUND-h*.72);ctx.lineTo(x+65,GROUND-h);ctx.lineTo(x+110,GROUND-h*.65);ctx.closePath();ctx.fill();}
+      ctx.fillStyle=theme.tower;ctx.globalAlpha=.55;ctx.beginPath();ctx.moveTo(x-100,w.ground);ctx.lineTo(x+65,w.ground-h);ctx.lineTo(x+200,w.ground);ctx.closePath();ctx.fill();
+      if(theme.style==='mountain'){ctx.fillStyle='#d0e8f4';ctx.beginPath();ctx.moveTo(x+20,w.ground-h*.72);ctx.lineTo(x+65,w.ground-h);ctx.lineTo(x+110,w.ground-h*.65);ctx.closePath();ctx.fill();}
     }
     ctx.globalAlpha=1;
   }
   if(theme.style==='harbor'){
-    ctx.fillStyle='#103649';ctx.fillRect(0,GROUND-55,W,55);
+    ctx.fillStyle='#103649';ctx.fillRect(0,w.ground-55,w.width,55);
     ctx.strokeStyle=theme.light;ctx.globalAlpha=.32;
-    for(let i=0;i<8;i++){ctx.beginPath();ctx.moveTo(0,GROUND-50+i*6);ctx.lineTo(W,GROUND-50+i*6);ctx.stroke();}
+    for(let i=0;i<8;i++){ctx.beginPath();ctx.moveTo(0,w.ground-50+i*6);ctx.lineTo(w.width,w.ground-50+i*6);ctx.stroke();}
     ctx.globalAlpha=1;
   }
   // Distant silhouettes, mildly parallax-shifted as the hero walks.
-  for(let i=0;i<17;i++){
+  for(let i=0;i<Math.ceil(w.width/65)+3;i++){
     const x=i*65-22-w.x*.018, h=52+seeded(i+430)*135;
-    ctx.globalAlpha=.48;rect(ctx,x,GROUND-h,49,h,theme.tower,2);
+    ctx.globalAlpha=.48;rect(ctx,x,w.ground-h,49,h,theme.tower,2);
   }
   ctx.globalAlpha=1;
   const shift=w.x*.035;
-  for(let i=0;i<14;i++){
+  for(let i=0;i<Math.ceil(w.width/74)+3;i++){
     const x=i*74-18-shift, bw=49+seeded(i+500)*20;
     const h=(theme.style==='desert'?50:82)+seeded(i+650)*(theme.style==='spires'?242:155);
-    rect(ctx,x,GROUND-h,bw,h,theme.tower,theme.style==='domes'?8:2);
+    rect(ctx,x,w.ground-h,bw,h,theme.tower,theme.style==='domes'?8:2);
     if(theme.style==='spires' || (theme.style==='towers' && i%3===0)){
-      ctx.fillStyle=theme.tower;ctx.beginPath();ctx.moveTo(x,GROUND-h);ctx.lineTo(x+bw*.5,GROUND-h-30);ctx.lineTo(x+bw,GROUND-h);ctx.closePath();ctx.fill();
-      rect(ctx,x+bw*.5-2,GROUND-h-44,4,20,theme.light);
+      ctx.fillStyle=theme.tower;ctx.beginPath();ctx.moveTo(x,w.ground-h);ctx.lineTo(x+bw*.5,w.ground-h-30);ctx.lineTo(x+bw,w.ground-h);ctx.closePath();ctx.fill();
+      rect(ctx,x+bw*.5-2,w.ground-h-44,4,20,theme.light);
     } else if(theme.style==='domes'){
-      ctx.fillStyle=theme.tower;ctx.beginPath();ctx.arc(x+bw/2,GROUND-h+1,bw/2,Math.PI,Math.PI*2);ctx.fill();
-      ctx.strokeStyle=theme.light;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x+bw/2,GROUND-h+1,bw/2,Math.PI,Math.PI*2);ctx.stroke();
+      ctx.fillStyle=theme.tower;ctx.beginPath();ctx.arc(x+bw/2,w.ground-h+1,bw/2,Math.PI,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=theme.light;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x+bw/2,w.ground-h+1,bw/2,Math.PI,Math.PI*2);ctx.stroke();
     } else if(theme.style==='factory' && i%2===0){
-      rect(ctx,x+8,GROUND-h-48,12,48,theme.tower,2);rect(ctx,x+6,GROUND-h-49,16,7,'#394a5c',1);
+      rect(ctx,x+8,w.ground-h-48,12,48,theme.tower,2);rect(ctx,x+6,w.ground-h-49,16,7,'#394a5c',1);
     } else if(theme.style==='bridges' && i>0 && i%2===1){
-      rect(ctx,x-27,GROUND-75,31,9,theme.tower,2);rect(ctx,x-27,GROUND-75,31,2,theme.light);
+      rect(ctx,x-27,w.ground-75,31,9,theme.tower,2);rect(ctx,x-27,w.ground-75,31,2,theme.light);
     }
     for(let j=0;j<Math.floor(h/22)-1;j++)for(let k=0;k<3;k++){
       if(seeded(i*70+j*3+k+900)>.35){
         ctx.globalAlpha=.22+seeded(i*80+j*4+k+1400)*.62;
-        rect(ctx,x+8+k*(bw-16)/3,GROUND-h+13+j*22,5,8,theme.light,1);
+        rect(ctx,x+8+k*(bw-16)/3,w.ground-h+13+j*22,5,8,theme.light,1);
       }
     }
     ctx.globalAlpha=1;
   }
-  rect(ctx,0,GROUND,W,H-GROUND,'#0b1628');
-  rect(ctx,0,GROUND,W,5,theme.light);
-  for(let i=0;i<W;i+=96){rect(ctx,i,GROUND+23,65,5,'#25415e');rect(ctx,i+20,GROUND+72,52,3,'#182e48');}
+  rect(ctx,0,w.ground,w.width,w.height-w.ground,'#0b1628');
+  rect(ctx,0,w.ground,w.width,5,theme.light);
+  for(let i=0;i<w.width;i+=96){rect(ctx,i,w.ground+23,65,5,'#25415e');rect(ctx,i+20,w.ground+72,52,3,'#182e48');}
   // Right-hand exit gate stays locked until the dragon has been defeated.
   const gateColor=w.cityCleared?'#67f5ab':'#e87872';
-  rect(ctx,W-70,GROUND-105,10,105,'#263d52',2);rect(ctx,W-15,GROUND-105,10,105,'#263d52',2);
-  rect(ctx,W-70,GROUND-110,65,8,gateColor,3);
+  rect(ctx,w.width-70,w.ground-105,10,105,'#263d52',2);rect(ctx,w.width-15,w.ground-105,10,105,'#263d52',2);
+  rect(ctx,w.width-70,w.ground-110,65,8,gateColor,3);
   ctx.strokeStyle=gateColor;ctx.lineWidth=3;
-  if(w.cityCleared){ctx.beginPath();ctx.moveTo(W-56,GROUND-53);ctx.lineTo(W-28,GROUND-53);ctx.lineTo(W-39,GROUND-65);ctx.moveTo(W-28,GROUND-53);ctx.lineTo(W-39,GROUND-41);ctx.stroke();}
-  else { for(let i=1;i<5;i++)rect(ctx,W-69+i*11,GROUND-95,3,95,'#6f3e49',1); }
-  ctx.fillStyle=gateColor;ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(w.cityCleared?'EXIT OPEN':'LOCKED',W-37,GROUND-120);
-  // Original armored human character with animated legs, exposed face and energy blaster.
-  ctx.save(); ctx.translate(w.x, w.y); ctx.scale(w.face, 1);
-  if (w.inv > 0 && Math.floor(w.time * 18) % 2) ctx.globalAlpha = .45;
-  const walk = controls.has('left') || controls.has('right') ? Math.sin(w.time * 18) * 7 : 0;
-  rect(ctx, -16, -32, 13, 28 + walk, '#264d87', 3); rect(ctx, 3, -32, 13, 28 - walk, '#326bb1', 3);
-  rect(ctx, -18, -9 + walk, 19, 9, '#0a1628', 3); rect(ctx, 2, -9 - walk, 19, 9, '#0a1628', 3);
-  rect(ctx, -23, -67, 45, 40, '#2467c6', 9); rect(ctx, -12, -62, 25, 23, '#183f79', 5); rect(ctx, -6, -57, 12, 12, '#62f5ff', 3);
-  rect(ctx, -17, -94, 32, 30, '#dba57b', 10); rect(ctx, -19, -97, 35, 12, '#29374d', 5); rect(ctx, 4, -82, 5, 4, '#142335', 1);
-  rect(ctx, 10, -63, 20, 14, '#7aa7de', 5); rect(ctx, 26, -65, 22 + (w.weapon - 1) * 4, 15, '#263b56', 3);
-  rect(ctx, 38, -62, 13 + (w.weapon - 1) * 4, 5, w.weapon >= 3 ? '#ff647a' : '#63f3ff', 2);
-  rect(ctx, -22, -57, 9, 26, '#173e75', 4); ctx.restore();
+  if(w.cityCleared){ctx.beginPath();ctx.moveTo(w.width-56,w.ground-53);ctx.lineTo(w.width-28,w.ground-53);ctx.lineTo(w.width-39,w.ground-65);ctx.moveTo(w.width-28,w.ground-53);ctx.lineTo(w.width-39,w.ground-41);ctx.stroke();}
+  else { for(let i=1;i<5;i++)rect(ctx,w.width-69+i*11,w.ground-95,3,95,'#6f3e49',1); }
+  ctx.fillStyle=gateColor;ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(w.cityCleared?'EXIT OPEN':'LOCKED',w.width-37,w.ground-120);
+  drawHero(ctx, w, controls);
   if (controls.has('shield')) { ctx.strokeStyle = '#67e8f9'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(w.x, w.y - 45, 51, 60, 0, 0, Math.PI * 2); ctx.stroke(); }
   for (const e of w.enemies) {
     ctx.save(); ctx.translate(e.x, e.y); const [ew, eh] = size(e); ctx.scale(ew / 44, eh / 68);
@@ -621,31 +730,57 @@ function draw(ctx: CanvasRenderingContext2D, w: World, controls: Set<Control>) {
   if (w.cityCleared && w.delay > 0) {
     ctx.save();
     for (let i=0;i<105;i++) {
-      const y=((3.2-w.delay)*(105+i%9*20)+i*71)%560-16;
-      ctx.save(); ctx.translate(i*137%W+12*Math.sin(i+w.time*4),y);
+      const y=((3.2-w.delay)*(105+i%9*20)+i*71)%(w.height+20)-16;
+      ctx.save(); ctx.translate(i*137%w.width+12*Math.sin(i+w.time*4),y);
       ctx.rotate(i+w.time*6);
       ctx.fillStyle=['#ff5076','#60e7ff','#ffc442','#80ffb3'][i%4];
       ctx.fillRect(-4,-8,8,16); ctx.restore();
     }
-    rect(ctx,144,62,672,204,'#06142bf5',20);
+    const top = Math.max(130, w.height * .28 - 55);
+    rect(ctx,w.width/2-336,top,672,204,'#06142bf5',20);
     ctx.textAlign='center'; ctx.font='900 41px sans-serif'; ctx.fillStyle='#ffdc72';
-    ctx.fillText('BRAVO, HERO!',480,119);
+    ctx.fillText('BRAVO, HERO!',w.width/2,top+57);
     ctx.font='bold 30px sans-serif'; ctx.fillStyle='#ff8297';
-    ctx.fillText('+20 RED LASER BALLS',480,170);
+    ctx.fillText('+20 RED LASER BALLS',w.width/2,top+108);
     ctx.fillStyle='#b0f9ec'; ctx.font='bold 27px sans-serif';
-    ctx.fillText('Surprise gift · '+w.gift,480,222);
+    ctx.fillText('Surprise gift · '+w.gift,w.width/2,top+160);
     ctx.restore();
   } else if (w.cityCleared || w.delay > 0) {
-    rect(ctx,W/2-255,28,510,74,'#061320df',12);
+    const top = Math.max(130, w.height * .22);
+    rect(ctx,w.width/2-255,top,510,74,'#061320df',12);
     ctx.fillStyle=w.cityCleared?'#83ffc0':'#fff';ctx.font='bold 24px sans-serif';ctx.textAlign='center';
-    ctx.fillText(w.cityCleared?'CITY CLEARED!':cityName(w.city),W/2,58);
+    ctx.fillText(w.cityCleared?'CITY CLEARED!':cityName(w.city),w.width/2,top+30);
     ctx.fillStyle='#d1e5fa';ctx.font='15px sans-serif';
-    ctx.fillText(w.cityCleared?'Walk right to '+cityName(w.city+1)+' →':'Defend the city from incoming robots',W/2,82);
+    ctx.fillText(w.cityCleared?'Walk right to '+cityName(w.city+1)+' →':'Defend the city from incoming robots',w.width/2,top+54);
   }
 }
 function getBest() { try { return Number(localStorage.getItem('grk-robot-defender-best')) || 0; } catch { return 0; } }
 export default function RobotDefender({ onClose }: { onClose: () => void }) {
+  const gameWindow = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const footer = useRef<HTMLDivElement>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fullscreenNotice, setFullscreenNotice] = useState('');
+  useEffect(() => {
+    const sync = () => { setFullscreen(document.fullscreenElement === gameWindow.current); setFullscreenNotice(''); };
+    const previous = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.addEventListener('fullscreenchange', sync);
+    return () => { document.documentElement.style.overflow = previous; document.removeEventListener('fullscreenchange', sync); };
+  }, []);
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement === gameWindow.current) await document.exitFullscreen();
+      else if (gameWindow.current?.requestFullscreen) await gameWindow.current.requestFullscreen();
+      else setFullscreenNotice('Browser fullscreen unavailable — the game already fills this window.');
+    } catch {
+      setFullscreenNotice('Browser fullscreen unavailable — the game already fills this window.');
+    }
+  }
+  function closeGame() {
+    if (document.fullscreenElement === gameWindow.current) void document.exitFullscreen().catch(() => {});
+    onClose();
+  }
   const world = useRef(fresh());
   const held = useRef(new Set<Control>());
   const [mode, setMode] = useState<Mode>('ready');
@@ -663,7 +798,10 @@ export default function RobotDefender({ onClose }: { onClose: () => void }) {
     }
   }
   function start() {
-    world.current = { ...fresh(), redLasers: modeRef.current === "ready" ? readBalance() : world.current.redLasers }; setHud({ ...world.current }); changeMode('playing');
+    const previous = world.current;
+    const next = { ...fresh(), redLasers: modeRef.current === "ready" ? readBalance() : previous.redLasers };
+    resizeArena(next, previous.width, previous.height, previous.ground);
+    world.current = next; setHud({ ...next }); changeMode('playing');
     if (!muteRef.current) { try { audio.current ??= new AudioContext(); void audio.current.resume().catch(() => {}); } catch { /* Audio unavailable. */ } }
   }
   function toggleSound() {
@@ -672,7 +810,25 @@ export default function RobotDefender({ onClose }: { onClose: () => void }) {
     if (!muteRef.current && modeRef.current === 'playing') { try { audio.current ??= new AudioContext(); void audio.current.resume().catch(() => {}); } catch { /* Audio unavailable. */ } }
   }
   useEffect(() => {
-    const ctx = canvas.current?.getContext('2d'); if (!ctx) return;
+    const surface = canvas.current;
+    const ctx = surface?.getContext('2d'); if (!surface || !ctx) return;
+    // The canvas occupies the entire viewport; each axis of the world expands
+    // as needed so the hero, enemies and projectiles are never stretched.
+    const resize = () => {
+      const bounds = surface.getBoundingClientRect();
+      if (bounds.width <= 0 || bounds.height <= 0) return;
+      const geometry = arenaGeometry(bounds.width, bounds.height, footer.current?.getBoundingClientRect().height ?? 0);
+      resizeArena(world.current, geometry.width, geometry.height, geometry.ground);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2, 3840 / bounds.width, 2160 / bounds.height);
+      const width = Math.max(1, Math.round(bounds.width * dpr)), height = Math.max(1, Math.round(bounds.height * dpr));
+      if (surface.width !== width || surface.height !== height) { surface.width = width; surface.height = height; }
+      ctx.setTransform(surface.width / geometry.width, 0, 0, surface.height / geometry.height, 0, 0);
+    };
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    observer?.observe(surface);
+    if (footer.current) observer?.observe(footer.current);
+    window.addEventListener('resize', resize);
+    resize();
     let frame = 0, last = performance.now(), elapsed = 0;
     let noise: AudioBuffer | null = null;
     let noiseContext: AudioContext | null = null;
@@ -769,54 +925,53 @@ export default function RobotDefender({ onClose }: { onClose: () => void }) {
     const visibility = () => { if (document.hidden) pause(); };
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', pause); document.addEventListener('visibilitychange', visibility);
     frame = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', pause); document.removeEventListener('visibilitychange', visibility); void audio.current?.close().catch(() => {}); audio.current = null; };
+    return () => { observer?.disconnect(); window.removeEventListener('resize', resize); cancelAnimationFrame(frame); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', pause); document.removeEventListener('visibilitychange', visibility); void audio.current?.close().catch(() => {}); audio.current = null; };
   }, []);
   function control(e: PointerEvent<HTMLButtonElement>, name: Control) { e.preventDefault(); if (modeRef.current !== 'playing') return; e.currentTarget.setPointerCapture(e.pointerId); held.current.add(name); if (name === 'bomb') world.current.bombRequested = true; if (name === 'fire') world.current.fireRequested = true; }
-  return (
-    <div role="dialog" aria-modal="true" aria-label="GRK Robot Defender" className="fixed inset-0 z-[120] overflow-y-auto bg-[#050b18]/95 p-2 text-white sm:p-5">
-      <div className="mx-auto max-w-[1050px] rounded-2xl border border-cyan-400/25 bg-[#0c172b] p-3 shadow-2xl sm:p-5">
-        <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div><p className="text-xs font-bold uppercase tracking-[.24em] text-cyan-300">GRK Kids Arcade</p><h2 className="text-2xl font-black sm:text-3xl">Robot Defender</h2></div>
-          <div className="flex gap-2">
+  return createPortal(
+    <div ref={gameWindow} role="dialog" aria-modal="true" aria-label="GRK Robot Defender" className="fixed inset-0 z-[10000] h-dvh w-screen overflow-hidden bg-[#050b18] text-white">
+      <canvas ref={canvas} width={W} height={H} className="absolute inset-0 block h-full w-full" aria-label="Endless city adventure with armored Aegis Ranger, robots and fire dragons"/>
+      <div className="absolute inset-x-0 top-0 z-20 flex flex-col gap-1 bg-gradient-to-b from-[#050b18]/95 via-[#050b18]/75 to-transparent p-2 sm:gap-2 sm:p-3">
+        <header className="flex shrink-0 items-center justify-between gap-2">
+          <div className="min-w-0"><h2 className="truncate text-base font-black sm:text-xl">Robot Defender</h2><p className="truncate text-xs font-bold text-cyan-200">{cityName(hud.city)}</p></div>
+          <div className="flex shrink-0 gap-1 sm:gap-2">
+            <button type="button" aria-label={fullscreen ? 'Exit full screen' : 'Enter full screen'} title={fullscreen ? 'Exit full screen' : 'Full screen'} aria-pressed={fullscreen} onClick={() => void toggleFullscreen()} className="rounded-lg border border-cyan-400/40 bg-cyan-400/10 p-2 text-cyan-200 hover:bg-cyan-400/20">{fullscreen ? <Minimize size={20}/> : <Maximize size={20}/>}</button>
             <button type="button" aria-label={muted ? 'Unmute' : 'Mute'} onClick={toggleSound} className="rounded-lg border border-white/15 p-2 hover:bg-white/10">{muted ? <VolumeX size={20}/> : <Volume2 size={20}/>}</button>
             <button type="button" aria-label={mode === 'playing' ? 'Pause' : 'Resume'} disabled={mode !== 'playing' && mode !== 'paused'} onClick={() => changeMode(mode === 'playing' ? 'paused' : 'playing')} className="rounded-lg border border-white/15 p-2 disabled:opacity-30">{mode === 'playing' ? <Pause size={20}/> : <Play size={20}/>}</button>
-            <button type="button" aria-label="Back to games" onClick={onClose} className="rounded-lg border border-white/15 p-2 hover:bg-white/10"><X size={20}/></button>
+            <button type="button" aria-label="Back to games" onClick={closeGame} className="rounded-lg border border-white/15 p-2 hover:bg-white/10"><X size={20}/></button>
           </div>
         </header>
-        <div className="mb-3 grid grid-cols-3 gap-2 text-xs sm:grid-cols-6 sm:text-sm">
+        <div className="grid shrink-0 grid-cols-3 gap-x-2 gap-y-1 rounded-md bg-[#071225]/80 px-2 py-1 text-[10px] sm:grid-cols-7 sm:text-xs">
           <div><span className="text-slate-400">DRAGONS</span><p className="font-black text-orange-300">{hud.dragons}</p></div>
           <div><span className="text-slate-400">SCORE</span><p className="font-black">{hud.score}</p></div>
           <div><span className="text-slate-400">BEST</span><p className="font-black text-amber-300">{best}</p></div>
           <div><span className="text-slate-400">ROBOTS</span><p className="font-black">{hud.killed}</p></div>
           <div><span className="text-slate-400">HEALTH {Math.ceil(hud.health)}%</span><div className="mt-1 h-2 rounded bg-white/10"><div className="h-full rounded bg-emerald-400" style={{ width: hud.health + '%' }}/></div></div>
           <div><span className="text-slate-400">SHIELD</span><p className="font-black text-cyan-300">∞ Unlimited</p></div>
+          <div className="col-span-3 sm:col-span-1"><span className="text-rose-300">RED LASER BALLS</span><p className="font-black text-rose-100">× {mode==='ready'?readBalance():hud.redLasers}</p></div>
         </div>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-sm">
-          <p className="font-bold text-cyan-200">{cityName(hud.city)}</p>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 text-[10px] sm:text-xs">
           <p className={hud.cityCleared ? 'font-semibold text-emerald-300' : 'text-slate-400'}>{hud.cityCleared && hud.delay > 0 ? 'City cleared!' : hud.cityCleared ? 'Exit open — walk right → ' + cityName(hud.city+1) : 'Defeat the robots and dragon to unlock the exit'}</p>
+          <span role="status" className="text-amber-200">{fullscreenNotice || (hud.cityCleared ? '+20 red laser balls · Gift — '+hud.gift : 'Red bonus balls fire automatically')}</span>
         </div>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs">
-          <span className="rounded-lg border border-rose-400 bg-rose-950 px-3 py-2 font-bold text-rose-100">Red laser balls × {mode==='ready'?readBalance():hud.redLasers}</span>
-          <span role="status" className="text-amber-200">{hud.cityCleared ? '+20 red laser balls · Gift — '+hud.gift : 'Laser automatically uses red bonus balls first · Regular laser balls and bombs are unlimited'}</span>
-        </div>
-        <div className="relative overflow-hidden rounded-xl border border-cyan-500/25">
-          <canvas ref={canvas} width={W} height={H} className="block w-full" aria-label="Endless city adventure with human defender, robots and fire dragons"/>
-          {mode !== 'playing' && <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#050d20]/85 p-3 text-center sm:gap-4">
+      </div>
+          {mode !== 'playing' && <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[#050d20]/65 px-3 text-center sm:gap-3">
             <p className="text-xs font-bold tracking-[.2em] text-cyan-300">{mode === 'paused' ? 'GAME PAUSED' : mode === 'lost' ? 'MISSION ENDED' : 'DEFEND THE CITY'}</p>
-            <h3 className="text-2xl font-black sm:text-5xl">{mode === 'ready' ? 'Robot Defender' : mode === 'lost' ? 'Try again!' : 'Take a break'}</h3>
-            <p className="max-w-md text-xs text-slate-300 sm:text-base">{mode === 'ready' ? 'Launch laser balls and throw bombs together. Defeat the robot dragon, collect red orbs and explore endless cities.' : mode === 'paused' ? 'Your progress is safe.' : 'Final score: ' + hud.score}</p>
+            <h3 className="text-xl font-black sm:text-4xl [@media(max-height:450px)]:text-xl">{mode === 'ready' ? 'Robot Defender' : mode === 'lost' ? 'Try again!' : 'Take a break'}</h3>
+            <p className="max-w-md text-xs text-slate-300 sm:text-base">{mode === 'ready' ? 'Pilot Aegis Ranger’s powered armor and heavy energy cannon. Launch laser balls and bombs to defend endless cities.' : mode === 'paused' ? 'Your progress is safe.' : 'Final score: ' + hud.score}</p>
             <button type="button" onClick={mode === 'paused' ? () => changeMode('playing') : start} className="rounded-lg bg-cyan-300 px-6 py-2 font-black text-[#071425] shadow-lg hover:bg-white">{mode === 'ready' ? 'Start mission' : mode === 'paused' ? 'Resume' : 'Play again'}</button>
           </div>}
-        </div>
-        <div className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-2 select-none">
+      <div ref={footer} className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#050b18]/95 to-transparent p-2 sm:p-3">
+        <div className="grid shrink-0 grid-cols-3 gap-1 select-none sm:grid-cols-6 sm:gap-2">
           {([{ name: 'left', label: 'Left', Icon: ArrowLeft }, { name: 'right', label: 'Right', Icon: ArrowRight }, { name: 'jump', label: 'Jump', Icon: ArrowUp }, { name: 'shield', label: 'Shield', Icon: Shield }, { name: 'fire', label: 'Laser balls', Icon: Crosshair }, { name: 'bomb', label: 'Bomb', Icon: Bomb }] as const).map(({ name, label, Icon }) =>
-            <button key={name} type="button" aria-label={label} onPointerDown={e => control(e, name)} onPointerUp={() => held.current.delete(name)} onPointerCancel={() => held.current.delete(name)} onLostPointerCapture={() => held.current.delete(name)} className={'flex min-h-12 touch-none flex-col items-center justify-center gap-1 rounded-lg border p-2 text-xs font-bold active:scale-95 sm:text-sm ' + (name === 'fire' ? 'border-cyan-300 bg-cyan-300 text-slate-950' : name === 'bomb' ? 'border-amber-400 bg-amber-300 text-slate-950' : 'border-white/15 bg-[#172b45] text-white')}>
+            <button key={name} type="button" aria-label={label} onPointerDown={e => control(e, name)} onPointerUp={() => held.current.delete(name)} onPointerCancel={() => held.current.delete(name)} onLostPointerCapture={() => held.current.delete(name)} className={'flex min-h-10 touch-none flex-wrap items-center justify-center gap-1 rounded-lg border p-1 text-xs font-bold active:scale-95 sm:min-h-11 sm:p-2 sm:text-sm ' + (name === 'fire' ? 'border-cyan-300 bg-cyan-300 text-slate-950' : name === 'bomb' ? 'border-amber-400 bg-amber-300 text-slate-950' : 'border-white/15 bg-[#172b45] text-white')}>
               <Icon size={20}/>{name === 'bomb' ? 'Bomb ∞' : name === 'shield' ? 'Shield ∞' : label}
               {name === 'bomb' && <span className="text-[10px] font-semibold">{hud.bombCooldown > 0 ? hud.bombCooldown.toFixed(1) + 's' : 'Ready'}</span>}
             </button>)}
         </div>
-        <p className="mt-3 text-center text-xs text-slate-400">A/D or ←/→ move · W / ↑ jump · Space laser balls · B throw bomb · Hold Shift for unlimited shield · P pause · Blaster: {weaponNames[hud.weapon - 1]} · Collect the dragon's red orbs to upgrade your gun</p>
+        <p className="shrink-0 text-center text-[10px] text-slate-400 sm:text-xs [@media(max-height:500px)]:hidden">A/D or ←/→ move · W / ↑ jump · Space laser balls · B throw bomb · Hold Shift for unlimited shield · P pause · Blaster: {weaponNames[hud.weapon - 1]} · Collect the dragon's red orbs to upgrade your gun</p>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
