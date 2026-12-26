@@ -14,6 +14,7 @@ import ChessGame from './games/ChessGame';
 import SudokuGame from './games/SudokuGame';
 import TicTacToeGame from './games/TicTacToeGame';
 import ZombieAttack from './games/ZombieAttack';
+import RobotDefender from './games/RobotDefender';
 
 type GameType =
   | 'space'
@@ -21,6 +22,7 @@ type GameType =
   | 'sudoku'
   | 'tictactoe'
   | 'zombie'
+  | 'robot'
   | null;
 
 interface GameCard {
@@ -35,6 +37,16 @@ interface GameCard {
 }
 
 const games: GameCard[] = [
+  {
+    id: 'robot',
+    name: 'Robot Defender',
+    icon: '🤖',
+    description: 'Defend a futuristic city from robots with your energy blaster.',
+    benefit: 'Action & Quick Thinking',
+    gradient: 'from-cyan-500 to-blue-800',
+    border: 'border-cyan-400/30 hover:border-cyan-400',
+    textColor: 'text-cyan-300',
+  },
   {
     id: 'space',
     name: 'Space Blaster',
@@ -113,6 +125,10 @@ export default function KidsGame() {
   function closeMenu() {
     setActiveGame(null);
     setOpen(false);
+  }
+
+  if (activeGame === 'robot') {
+    return <RobotDefender onClose={backToMenu} />;
   }
 
   // Space Blaster
@@ -214,7 +230,7 @@ if (activeGame === 'zombie') {
               </h3>
 
               <p className="mt-1 text-xs text-slate-400">
-                Five exciting games to play and learn!
+                {games.length} exciting games to play and learn!
               </p>
 
             </div>
